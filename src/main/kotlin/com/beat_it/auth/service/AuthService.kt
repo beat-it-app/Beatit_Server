@@ -733,10 +733,16 @@ class AuthService (
         )
     }
 
+    @Transactional
     fun logout(userId: Long, deviceId: String? = null) {
         refreshTokenService.deleteRefreshToken(userId.toString())
-        if (!deviceId.isNullOrBlank()) {
+        val deactivated = if (!deviceId.isNullOrBlank()) {
             pushTokenService.deactivateToken(userId, deviceId)
+        } else {
+            false
+        }
+        if (!deactivated) {
+            pushTokenService.deactivateAllUserTokens(userId)
         }
     }
 
