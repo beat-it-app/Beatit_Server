@@ -53,10 +53,10 @@ class PerformanceController(
     @Operation(summary = "공연 상세 조회")
     @GetMapping("/{publicId}")
     fun getPerformanceDetail(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: UserDetails?,
         @PathVariable publicId: UUID
     ): ResponseEntity<BasicResponse<PerformanceResponse>> {
-        val userId = extractUserId(userDetails)
+        val userId = userDetails?.let { extractUserId(it) }
 
         val response = performanceService.getPerformanceDetail(userId, publicId)
 
