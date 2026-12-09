@@ -3,6 +3,7 @@ package com.beat_it.global.config
 import com.beat_it.global.security.jwt.JwtAuthenticationFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -26,6 +27,7 @@ class SecurityConfig(
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http
+            .cors { }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .exceptionHandling { exception ->
@@ -45,6 +47,13 @@ class SecurityConfig(
                     .requestMatchers("/auth/withdraw", "/auth/withdrawal-info", "/auth/logout").authenticated()
                     .requestMatchers("/auth/**").permitAll()
                     .requestMatchers("/teams/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/performances/my").authenticated()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/performances",
+                        "/performances/*",
+                        "/performances/*/invitation"
+                    ).permitAll()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                     .requestMatchers("/ws/chat/**").permitAll()
                     .anyRequest().authenticated()
@@ -58,8 +67,8 @@ class SecurityConfig(
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
 
-        configuration.allowedOrigins = listOf("*")
-        configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH")
+        configuration.allowedOriginPatterns = listOf("*")
+        configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
         configuration.allowedHeaders = listOf("*")
         configuration.allowCredentials = true
 
