@@ -1,5 +1,7 @@
 package com.beat_it.post.entity.meetit
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseCreatedTimeEntity
 import jakarta.persistence.*
 import org.hibernate.annotations.JdbcTypeCode
@@ -8,6 +10,7 @@ import java.time.LocalTime
 
 @Entity
 @Table(name = "meetit")
+@EntityListeners(ProfanityMaskListener::class)
 class Meetit(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,6 +24,7 @@ class Meetit(
     val teamId: Long,
 
     @Column(name = "title", nullable = false)
+    @Masked
     var title: String,
 
     @JdbcTypeCode(SqlTypes.JSON)

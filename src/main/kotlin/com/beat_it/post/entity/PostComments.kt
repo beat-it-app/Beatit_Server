@@ -1,11 +1,14 @@
 package com.beat_it.post.entity
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import com.beat_it.post.entity.enum.PostType
 import jakarta.persistence.*
 
 @Entity
 @Table(name = "post_comments")
+@EntityListeners(ProfanityMaskListener::class)
 class PostComments(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,6 +26,7 @@ class PostComments(
     val userId: Long,
 
     @Column(nullable = false, length = 1000)
+    @Masked
     var content: String,
 
     @Column(name = "parent_comment_id", nullable = true)

@@ -1,5 +1,7 @@
 package com.beat_it.post.entity.poll
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import com.beat_it.post.entity.enum.PollType
 import jakarta.persistence.*
@@ -7,6 +9,7 @@ import java.time.OffsetDateTime
 
 @Entity
 @Table(name = "polls")
+@EntityListeners(ProfanityMaskListener::class)
 class Polls(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,9 +23,11 @@ class Polls(
     val teamId: Long,
 
     @Column(name = "title", nullable = false, length = 200)
+    @Masked
     var title: String,
 
     @Column(name = "content", length = 500)
+    @Masked
     var content: String?,
 
     @Column(name = "poll_type", nullable = false)

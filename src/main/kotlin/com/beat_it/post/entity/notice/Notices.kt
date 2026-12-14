@@ -1,11 +1,14 @@
 package com.beat_it.post.entity.notice
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import jakarta.persistence.*
 import jakarta.persistence.GenerationType
 
 @Entity
 @Table(name = "notices")
+@EntityListeners(ProfanityMaskListener::class)
 class Notices(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,9 +22,11 @@ class Notices(
     val teamId: Long,
 
     @Column(nullable = false, length = 50)
+    @Masked
     var title: String,
 
     @Column(nullable = false, length = 5000)
+    @Masked
     var content: String,
 
     @Column(name = "like_counter", nullable = false)
