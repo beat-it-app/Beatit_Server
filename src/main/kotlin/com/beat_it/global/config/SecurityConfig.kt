@@ -44,7 +44,7 @@ class SecurityConfig(
             }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/auth/withdraw", "/auth/withdrawal-info", "/auth/logout").authenticated()
+                    .requestMatchers("/auth/withdraw", "/auth/withdrawal-info", "/auth/logout", "/auth/terms/agree").authenticated()
                     .requestMatchers("/auth/**").permitAll()
                     .requestMatchers("/teams/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/performances/my").authenticated()
