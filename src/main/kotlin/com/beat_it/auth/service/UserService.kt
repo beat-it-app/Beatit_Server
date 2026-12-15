@@ -12,6 +12,7 @@ import com.beat_it.auth.repository.UserRepository
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
 import com.beat_it.global.service.FileService
+import com.beat_it.moderation.filter.service.ProfanityFilterService
 import com.beat_it.auth.entity.enum.AccountStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,6 +21,7 @@ import java.util.UUID
 
 @Service
 class UserService (
+    private val profanityFilterService: ProfanityFilterService,
     private val userProfilesRepository: UserProfilesRepository,
     private val userRepository: UserRepository,
     private val authFilesRepository: AuthFilesRepository,
@@ -204,6 +206,9 @@ class UserService (
     private fun validateName(name: String) {
         if (name.isBlank() || name.length > 10) {
             throw BusinessException(ErrorCode.INVALID_NAME_FORMAT)
+        }
+        if (profanityFilterService.containsBannedWord(name)) {
+            throw BusinessException(ErrorCode.NICKNAME_NOT_ALLOWED)
         }
     }
 }

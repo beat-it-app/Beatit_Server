@@ -1,5 +1,7 @@
 package com.beat_it.post.entity.poll
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import jakarta.persistence.*
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
@@ -8,6 +10,7 @@ import com.beat_it.location.entity.Locations
 
 @Entity
 @Table(name = "poll_options")
+@EntityListeners(ProfanityMaskListener::class)
 class PollOptions (
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,6 +22,7 @@ class PollOptions (
     var poll: Polls,
 
     @Column(name = "option_text", nullable = false)
+    @Masked
     var optionText: String,
 
     @JdbcTypeCode(SqlTypes.JSON)

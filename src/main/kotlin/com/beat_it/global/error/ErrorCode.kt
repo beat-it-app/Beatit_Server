@@ -45,6 +45,7 @@ enum class ErrorCode(
     DUPLICATE_NAME(HttpStatus.BAD_REQUEST, "LOGIN-010", "기존 이름과 동일한 이름으로 변경할 수 없습니다."),
     USER_WITHDRAWN_PENDING(HttpStatus.FORBIDDEN, "LOGIN-011", "탈퇴 유예 중인 계정입니다. 탈퇴를 취소하시겠습니까?"),
     TERMS_AGREEMENT_REQUIRED(HttpStatus.FORBIDDEN, "LOGIN-012", "이용약관 동의 후 이용할 수 있습니다."),
+    NICKNAME_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "LOGIN-013", "사용할 수 없는 단어가 포함된 이름입니다."),
 
     // --- 4. 일정 관련 에러 (CALENDAR) ---
     CALENDAR_NO_CONTENT_TO_UPDATE(HttpStatus.BAD_REQUEST, "CALENDAR-001", "변경할 내용이 없습니다."),

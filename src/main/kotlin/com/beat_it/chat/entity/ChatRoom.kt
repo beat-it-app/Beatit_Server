@@ -1,5 +1,8 @@
 package com.beat_it.chat.entity
 
+import jakarta.persistence.EntityListeners
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.chat.entity.enum.ChatRoomType
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import jakarta.persistence.CascadeType
@@ -17,6 +20,7 @@ import java.util.UUID
 
 @Entity
 @Table(name = "chat_rooms")
+@EntityListeners(ProfanityMaskListener::class)
 class ChatRoom(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +34,7 @@ class ChatRoom(
     val teamId: Long,
 
     @Column(name = "title", length = 100)
+    @Masked
     var title: String? = null,
 
     @Enumerated(EnumType.STRING)
