@@ -58,6 +58,7 @@ class AuthService (
     private val appleAuthService: AppleAuthService,
     private val refreshTokenService: RefreshTokenService,
     private val emailService: EmailService,
+    private val termsService: TermsService,
     private val redisTemplate: StringRedisTemplate,
     private val pushTokenService: PushTokenService,
     private val teamService: TeamService,
@@ -79,6 +80,8 @@ class AuthService (
 
     @Transactional
     fun signUp(dto : SignUpRequest): SignUpResponse {
+        termsService.validateRequest(dto.termsAgreed, dto.ageConfirmed, dto.termsVersion)
+
         val identifier = dto.identifier
         checkDuplicateIdentifier(identifier)
 
@@ -97,6 +100,7 @@ class AuthService (
             role = Role.USER,
             accountStatus = AccountStatus.ACTIVE
         )
+        user.agreeTerms(termsService.currentVersion)
         user = userRepository.save(user)
 
         val userSetting = UserSettings.createNewUser(
@@ -176,6 +180,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = userAuthAccount.socialProvider
             )
         )
@@ -249,6 +254,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.GOOGLE
             )
         )
@@ -313,6 +319,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.KAKAO
             )
         )
@@ -377,6 +384,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.NAVER
             )
         )
@@ -455,6 +463,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.APPLE
             )
         )
@@ -557,6 +566,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = userAuthAccount?.socialProvider
             )
         )

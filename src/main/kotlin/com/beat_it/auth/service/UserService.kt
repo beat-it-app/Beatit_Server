@@ -25,7 +25,8 @@ class UserService (
     private val userProfilesRepository: UserProfilesRepository,
     private val userRepository: UserRepository,
     private val authFilesRepository: AuthFilesRepository,
-    private val fileService: FileService
+    private val fileService: FileService,
+    private val termsService: TermsService
 ) {
     @Transactional
     fun createProfile(
@@ -42,6 +43,8 @@ class UserService (
 
         val user = userRepository.findById(userId).orElse(null)
             ?: throw BusinessException(ErrorCode.USER_NOT_FOUND)
+
+        termsService.validateAgreed(user)
 
         var savedAuthFile: AuthFiles? = null
         var defaultProfileImage: DefaultProfileImage? = null

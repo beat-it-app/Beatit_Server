@@ -10,5 +10,14 @@ data class SignUpRequest (
     val password: String,
 
     @Schema(description = "사용자 이메일", example = "user@example.com")
-    val email: String
+    val email: String,
+
+    @Schema(description = "이용약관 동의 여부", example = "true")
+    val termsAgreed: Boolean = false,
+
+    @Schema(description = "만 14세 이상 확인 여부", example = "true")
+    val ageConfirmed: Boolean = false,
+
+    @Schema(description = "동의한 이용약관 버전", example = "v1.2.0")
+    val termsVersion: String? = null
 )

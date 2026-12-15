@@ -74,6 +74,9 @@ kakao:
 apple:
   bundle-id: com.beatit.ios
 
+terms:
+  current-version: v1.2.0
+
 logging:
   level:
     org.apache.kafka: ERROR
