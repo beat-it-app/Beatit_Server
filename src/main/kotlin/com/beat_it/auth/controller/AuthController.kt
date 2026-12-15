@@ -14,6 +14,8 @@ import com.beat_it.auth.dto.ResetPasswordResponse
 import com.beat_it.auth.dto.WithdrawalRequest
 import com.beat_it.auth.dto.WithdrawalResponse
 import com.beat_it.auth.dto.UserWithdrawalInfoResponse
+import com.beat_it.auth.dto.TermsAgreementRequest
+import com.beat_it.auth.service.TermsService
 import com.beat_it.auth.service.AuthService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
@@ -37,6 +39,7 @@ import jakarta.servlet.http.HttpServletRequest
 @SecurityRequirements()
 class AuthController (
     private val authService : AuthService,
+    private val termsService: TermsService,
 ){
     @Operation(summary = "회원가입")
     @PostMapping("/signup")
@@ -273,6 +276,25 @@ class AuthController (
 
         return ResponseEntity.ok(
             BasicResponse.success(HttpStatus.OK, "로그아웃이 성공적으로 처리되었습니다.")
+        )
+    }
+
+    @Operation(
+        summary = "이용약관 동의",
+        description = "로그인 응답의 requiresTermsAgreement가 true일 때 호출합니다. 소셜 신규 가입자와 약관 버전이 바뀐 기존 회원 모두 사용합니다."
+    )
+    @SecurityRequirement(name = "JWT AUTH")
+    @PostMapping("/terms/agree")
+    fun agreeTerms(
+        @AuthenticationPrincipal userDetails: UserDetails,
+        @RequestBody request: TermsAgreementRequest
+    ): ResponseEntity<BasicResponse<Nothing>> {
+        val userId = extractUserId(userDetails)
+
+        termsService.agree(userId, request)
+
+        return ResponseEntity.ok(
+            BasicResponse.success(HttpStatus.OK, "이용약관 동의가 저장되었습니다.")
         )
     }
 
