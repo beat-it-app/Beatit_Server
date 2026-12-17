@@ -1,5 +1,6 @@
 package com.beat_it.post.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
@@ -23,6 +24,7 @@ import java.time.OffsetDateTime
 
 @Service
 class PollService(
+    private val blockService: BlockService,
     private val userService: UserService,
     private val pollRepository: PollRepository,
     private val commentService: CommentService,
@@ -44,7 +46,7 @@ class PollService(
         val now = OffsetDateTime.now()
         val pageable = PageRequest.of(page, size)
 
-        val pollsPage = pollRepository.searchPolls(teamId, searchKeyword, now, pageable)
+        val pollsPage = pollRepository.searchPolls(teamId, searchKeyword, now, blockService.getExcludedUserIds(userId), pageable)
         val polls = pollsPage.content
 
         if (polls.isEmpty()) {
@@ -108,6 +110,7 @@ class PollService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.pollCreated(
                         teamName = teamName,
                         pollTitle = savedPoll.title,

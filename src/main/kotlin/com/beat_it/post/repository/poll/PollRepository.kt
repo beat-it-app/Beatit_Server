@@ -16,6 +16,7 @@ interface PollRepository : JpaRepository<Polls, Long> {
         SELECT p FROM Polls p 
         WHERE p.teamId = :teamId 
         AND (:keyword = '' OR LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR (p.content IS NOT NULL AND LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%'))))
+        AND p.userId NOT IN :excludedUserIds
         ORDER BY 
             CASE 
                 WHEN p.closeAt IS NULL OR p.closeAt > :now THEN 0 
@@ -27,6 +28,7 @@ interface PollRepository : JpaRepository<Polls, Long> {
         @Param("teamId") teamId: Long,
         @Param("keyword") keyword: String,
         @Param("now") now: OffsetDateTime,
+        @Param("excludedUserIds") excludedUserIds: Collection<Long>,
         pageable: Pageable
     ): Page<Polls>
 

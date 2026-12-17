@@ -1,5 +1,6 @@
 package com.beat_it.team.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.entity.enum.MediaCategory
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
@@ -31,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile
 
 @Service
 class ArchiveService(
+    private val blockService: BlockService,
     private val archiveRepository: ArchiveRepository,
     private val archiveCommentsRepository: ArchiveCommentsRepository,
     private val archiveCommentMentionRepository: ArchiveCommentMentionRepository,
@@ -98,6 +100,7 @@ class ArchiveService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = team.teamId!!,
+                    senderId = userId,
                     message = NotificationTemplate.archiveRegistered(
                         teamName = team.teamName,
                         archiveTitle = savedArchive.title,
@@ -129,6 +132,7 @@ class ArchiveService(
     ): ArchiveListResponse {
         val team = findCurrentTeamForArchiveOrThrow(userId)
         val teamId = team.teamId!!
+        val excludedUserIds = blockService.getExcludedUserIds(userId)
 
         val archivesPage = when (sort) {
             ArchiveSortType.LATEST -> {
@@ -138,12 +142,13 @@ class ArchiveService(
                     Sort.by(Sort.Direction.DESC, "createdAt")
                         .and(Sort.by(Sort.Direction.DESC, "archiveId")),
                 )
-                archiveRepository.findAllByTeamTeamId(teamId, pageRequest)
+                archiveRepository.findAllByTeamTeamIdAndWriterIdNotIn(teamId, excludedUserIds, pageRequest)
             }
 
             ArchiveSortType.RATING_DESC -> {
                 archiveRepository.findAllByTeamTeamIdOrderByRatingDesc(
                     teamId = teamId,
+                    excludedUserIds = excludedUserIds,
                     pageable = PageRequest.of(page, size),
                 )
             }
@@ -191,8 +196,10 @@ class ArchiveService(
         val myRating = archiveRatingsRepository
             .findByArchiveArchiveIdAndUserId(archiveId, userId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val comments = archiveCommentsRepository
             .findAllByArchiveArchiveIdOrderByCreatedAtAsc(archiveId)
+            .filter { it.userId !in blockedUserIds }
 
         val commentResponses = toCommentResponses(
             comments = comments,
@@ -429,6 +436,7 @@ class ArchiveService(
                     NotificationEvent(
                         targetUserId = parentCommentWriterId!!,
                         teamId = archive.team.teamId!!,
+                        senderId = userId,
                         message = NotificationTemplate.replyCreated(
                             teamName = teamName,
                             postTitle = archive.title,
@@ -445,6 +453,7 @@ class ArchiveService(
                     NotificationEvent(
                         targetUserId = archive.writerId,
                         teamId = archive.team.teamId!!,
+                        senderId = userId,
                         message = NotificationTemplate.commentCreated(
                             teamName = teamName,
                             postTitle = archive.title,
@@ -462,6 +471,7 @@ class ArchiveService(
                     NotificationEvent(
                         targetUserId = archive.writerId,
                         teamId = archive.team.teamId!!,
+                        senderId = userId,
                         message = NotificationTemplate.commentCreated(
                             teamName = teamName,
                             postTitle = archive.title,
@@ -719,6 +729,7 @@ class ArchiveService(
                     NotificationEvent(
                         targetUserIds = targetMentionedUserIds,
                         teamId = teamId,
+                        senderId = comment.userId,
                         message = NotificationTemplate.commentMentioned(
                             teamName = teamName,
                             mentionerName = mentionerName,

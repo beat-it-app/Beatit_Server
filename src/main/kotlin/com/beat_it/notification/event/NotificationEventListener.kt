@@ -32,7 +32,8 @@ class NotificationEventListener(
             notificationService.sendNotifications(
                 userIds = targetUserIds,
                 teamId = event.teamId,
-                message = event.message
+                message = event.message,
+                senderId = event.senderId
             )
         } catch (e: Exception) {
             log.error("Failed to process NotificationEvent for teamId={}: {}", event.teamId, e.message, e)

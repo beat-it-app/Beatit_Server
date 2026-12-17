@@ -106,6 +106,7 @@ class MeetitService(
                 NotificationEvent(
                     targetUserIds = targets,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.meetitCreated(
                         teamName = teamName,
                         meetitTitle = savedMeetit.title,

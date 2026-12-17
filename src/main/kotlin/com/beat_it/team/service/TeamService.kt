@@ -260,6 +260,7 @@ class TeamService(
                 NotificationEvent(
                     targetUserIds = managerUserIds,
                     teamId = team.teamId!!,
+                    senderId = userId,
                     message = NotificationTemplate.memberJoin(team.teamName, memberName)
                 )
             )

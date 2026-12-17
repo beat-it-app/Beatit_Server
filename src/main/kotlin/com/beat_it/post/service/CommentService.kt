@@ -1,5 +1,6 @@
 package com.beat_it.post.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class CommentService(
+    private val blockService: BlockService,
     private val postCommentRepository: PostCommentRepository,
     private val postCommentMentionRepository: PostCommentMentionRepository,
     private val userService: UserService,
@@ -81,6 +83,7 @@ class CommentService(
                     NotificationEvent(
                         targetUserId = parentCommentWriterId!!,
                         teamId = teamId,
+                        senderId = userId,
                         message = NotificationTemplate.replyCreated(
                             teamName = teamName,
                             postTitle = postTitle,
@@ -97,6 +100,7 @@ class CommentService(
                     NotificationEvent(
                         targetUserId = postWriterId,
                         teamId = teamId,
+                        senderId = userId,
                         message = NotificationTemplate.commentCreated(
                             teamName = teamName,
                             postTitle = postTitle ?: "게시글",
@@ -114,6 +118,7 @@ class CommentService(
                     NotificationEvent(
                         targetUserId = postWriterId,
                         teamId = teamId,
+                        senderId = userId,
                         message = NotificationTemplate.commentCreated(
                             teamName = teamName,
                             postTitle = postTitle ?: "게시글",
@@ -137,7 +142,9 @@ class CommentService(
         postWriterId: Long,
         currentUserId: Long
     ): List<CommentResponse> {
+        val blockedUserIds = blockService.getBlockedUserIds(currentUserId)
         val allComments = postCommentRepository.findByPostTypeAndPostIdOrderByCreatedAtAsc(postType, postId)
+            .filter { it.userId !in blockedUserIds }
         if (allComments.isEmpty()) return emptyList()
 
         val commentUserIds = allComments.map { it.userId }
@@ -290,6 +297,7 @@ class CommentService(
                     NotificationEvent(
                         targetUserIds = targetMentionedUserIds,
                         teamId = teamId,
+                        senderId = comment.userId,
                         message = NotificationTemplate.commentMentioned(
                             teamName = teamName,
                             mentionerName = mentionerName,

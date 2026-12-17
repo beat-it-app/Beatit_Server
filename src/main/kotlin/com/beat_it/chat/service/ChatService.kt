@@ -1,5 +1,6 @@
 package com.beat_it.chat.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.chat.dto.ChatMessageDetailResponse
 import com.beat_it.chat.dto.ChatMessageReadUserResponse
@@ -47,6 +48,7 @@ import java.time.OffsetDateTime
 
 @Service
 class ChatService(
+    private val blockService: BlockService,
     private val chatRepository: ChatRepository,
     private val chatMemberRepository: ChatMemberRepository,
     private val chatMessageRepository: ChatMessageRepository,
@@ -358,14 +360,21 @@ class ChatService(
 
         val pageable = PageRequest.of(page, size)
 
+        val excludedSenderIds = blockService.getExcludedUserIds(currentUserId)
+
         val messageSlice = if (currentMember.leftAt != null) {
-            chatMessageRepository.findByChatRoomChatIdAndCreatedAtAfterOrderByChatMessageIdDesc(
+            chatMessageRepository.findByChatRoomChatIdAndCreatedAtAfterAndSenderIdNotInOrderByChatMessageIdDesc(
                 chatId = chatId,
                 leftAt = currentMember.leftAt!!,
+                excludedSenderIds = excludedSenderIds,
                 pageable = pageable
             )
         } else {
-            chatMessageRepository.findByChatRoomChatIdOrderByChatMessageIdDesc(chatId, pageable)
+            chatMessageRepository.findByChatRoomChatIdAndSenderIdNotInOrderByChatMessageIdDesc(
+                chatId = chatId,
+                excludedSenderIds = excludedSenderIds,
+                pageable = pageable
+            )
         }
 
         if (messageSlice.hasContent()) {
@@ -448,17 +457,23 @@ class ChatService(
         val currentTeamId = userService.getCurrentTeamId(currentUserId)
         teamService.validateTeamMember(currentTeamId, currentUserId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(currentUserId)
+        val excludedSenderIds = blockService.toExcludedIds(blockedUserIds)
+
         val chatRooms = chatRepository.findByTeamIdAndMembersUserIdAndIsParticipatingTrue(
             teamId = currentTeamId,
             userId = currentUserId
-        )
+        ).filterNot { chatRoom ->
+            chatRoom.type == ChatRoomType.DIRECT &&
+                chatRoom.members.any { it.userId != currentUserId && it.userId in blockedUserIds }
+        }
 
         if (chatRooms.isEmpty()) {
             return ChatRoomListResponse(emptyList())
         }
         val chatIds = chatRooms.map { chatRoom -> chatRoom.chatId!! }
 
-        val latestMessagesMap = chatMessageRepository.findTopMessagesByChatRoomChatIds(chatIds)
+        val latestMessagesMap = chatMessageRepository.findTopMessagesByChatRoomChatIdsExcludingSenders(chatIds, excludedSenderIds)
             .associateBy { message -> message.chatRoom.chatId }
 
         val allOtherMemberUserIds = chatRooms.flatMap { chatRoom ->
@@ -490,9 +505,13 @@ class ChatService(
             } else {
                 val lastReadId = currentMember?.lastChatMessageId
                 if (lastReadId == null) {
-                    chatMessageRepository.countAllUnreadMessages(chatId, currentUserId)
+                    chatMessageRepository.countAllUnreadMessages(
+                        chatId = chatId,
+                        currentUserId = currentUserId,
+                        excludedSenderIds = excludedSenderIds
+                    )
                 } else {
-                    chatMessageRepository.countUnreadMessages(chatId, lastReadId, currentUserId)
+                    chatMessageRepository.countUnreadMessages(chatId, lastReadId, currentUserId, excludedSenderIds)
                 }
             }
 
@@ -683,7 +702,8 @@ class ChatService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = chatRoom.teamId,
-                    message = notificationMessage
+                    message = notificationMessage,
+                    senderId = senderId
                 )
             )
         } catch (e: Exception) {

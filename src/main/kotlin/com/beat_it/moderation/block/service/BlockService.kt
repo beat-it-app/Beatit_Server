@@ -100,6 +100,18 @@ class BlockService(
     fun getBlockerIds(userId: Long): Set<Long> =
         blockRepository.findBlockerIds(userId).toSet()
 
+    /**
+     * 목록 쿼리의 "NOT IN" 조건용 사용자 ID 목록.
+     * 차단한 사람이 없으면 빈 IN 절 오류를 막기 위해 존재하지 않는 ID(-1)를 넣습니다.
+     */
+    fun toExcludedIds(userIds: Set<Long>): Collection<Long> =
+        userIds.ifEmpty { setOf(NO_USER_ID) }
+
+    /** userId가 차단한 사용자 ID 목록 (목록 쿼리 NOT IN 조건용) */
+    @Transactional(readOnly = true)
+    fun getExcludedUserIds(userId: Long): Collection<Long> =
+        toExcludedIds(getBlockedUserIds(userId))
+
     private fun sharesTeam(userId: Long, otherUserId: Long): Boolean {
         val myTeamIds = teamMembershipRepository.findAllByUserId(userId).mapNotNull { it.team.teamId }.toSet()
         if (myTeamIds.isEmpty()) return false
@@ -107,5 +119,9 @@ class BlockService(
             val teamId = membership.team.teamId
             teamId != null && teamId in myTeamIds
         }
+    }
+
+    companion object {
+        private const val NO_USER_ID = -1L
     }
 }
