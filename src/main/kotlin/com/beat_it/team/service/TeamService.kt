@@ -1,5 +1,6 @@
 package com.beat_it.team.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.chat.service.ChatService
 import com.beat_it.global.error.BusinessException
@@ -39,7 +40,8 @@ class TeamService(
     private val eventPublisher: ApplicationEventPublisher,
     private val teamCloudService: TeamCloudService,
     @Lazy private val scheduleService: ScheduleService,
-    @Lazy private val chatService: ChatService
+    @Lazy private val chatService: ChatService,
+    private val blockService: BlockService
 ) {
 
     @Transactional
@@ -379,6 +381,29 @@ class TeamService(
             members = pagedMembers,
             totalCount = totalCount,
             hasNext = hasNext,
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun getTeamMemberProfile(userId: Long, targetUserId: Long): TeamMemberProfileResponse {
+        userService.validateUserExists(userId)
+
+        val teamId = userService.getCurrentTeamId(userId)
+        findActiveMembershipOrThrow(teamId, userId)
+
+        val targetMembership = teamMembershipRepository.findByTeamTeamIdAndUserId(teamId, targetUserId)
+            ?: throw BusinessException(ErrorCode.USER_NOT_FOUND)
+        val member = toTeamMemberInfos(listOf(targetMembership)).first()
+
+        return TeamMemberProfileResponse(
+            userId = member.userId,
+            userPublicId = member.userPublicId,
+            userName = member.userName,
+            profileImageUrl = member.profileImageUrl,
+            teamRole = member.teamRole,
+            position = member.position,
+            isMe = userId == targetUserId,
+            isBlocked = userId != targetUserId && blockService.isBlocked(userId, targetUserId)
         )
     }
 
