@@ -3,6 +3,8 @@ package com.beat_it.global.scheduler
 import com.beat_it.auth.entity.enum.AccountStatus
 import com.beat_it.auth.repository.*
 import com.beat_it.global.service.FileService
+import com.beat_it.moderation.block.repository.BlockRepository
+import com.beat_it.moderation.report.repository.ReportRepository
 import com.beat_it.team.repository.TeamMembershipRepository
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -18,6 +20,8 @@ class UserWithdrawalScheduler(
     private val userSettingsRepository: UserSettingsRepository,
     private val authFilesRepository: AuthFilesRepository,
     private val teamMembershipRepository: TeamMembershipRepository,
+    private val reportRepository: ReportRepository,
+    private val blockRepository: BlockRepository,
     private val fileService: FileService
 ) {
     private val log = LoggerFactory.getLogger(UserWithdrawalScheduler::class.java)
@@ -49,6 +53,8 @@ class UserWithdrawalScheduler(
             userAuthAccountRepository.findByUserUserId(userId)?.let(userAuthAccountRepository::delete)
             userSettingsRepository.findByUsers_UserId(userId)?.let(userSettingsRepository::delete)
             teamMembershipRepository.deleteAll(teamMembershipRepository.findAllByUserId(userId))
+            reportRepository.deleteAllByUserId(userId)
+            blockRepository.deleteAllByUserId(userId)
             userRepository.delete(user)
 
             log.info("[Scheduler] 유저 ID: $userId 영구 탈퇴 처리 완료")
