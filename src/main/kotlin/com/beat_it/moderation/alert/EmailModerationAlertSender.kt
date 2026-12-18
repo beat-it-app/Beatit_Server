@@ -12,13 +12,13 @@ class EmailModerationAlertSender(
     @Value("\${moderation.alert-email}") private val alertEmail: String
 ) : ModerationAlertSender {
 
-    override fun send(subject: String, body: String) {
+    override fun send(subject: String, htmlBody: String) {
         val mimeMessage = mailSender.createMimeMessage()
-        val helper = MimeMessageHelper(mimeMessage, false, "UTF-8")
+        val helper = MimeMessageHelper(mimeMessage, true, "UTF-8")
         helper.setFrom(fromEmail)
         helper.setTo(alertEmail)
         helper.setSubject(subject)
-        helper.setText(body, false)
+        helper.setText(htmlBody, true)
         mailSender.send(mimeMessage)
     }
 }
