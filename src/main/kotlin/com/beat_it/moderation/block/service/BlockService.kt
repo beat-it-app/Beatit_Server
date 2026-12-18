@@ -14,6 +14,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
 
 @Service
 class BlockService(
@@ -25,14 +26,15 @@ class BlockService(
 ) {
 
     @Transactional
-    fun block(blockerId: Long, blockedUserId: Long) {
-        if (blockerId == blockedUserId) {
-            throw BusinessException(ErrorCode.CANNOT_BLOCK_SELF)
-        }
-
-        val target = userRepository.findById(blockedUserId).orElse(null)
+    fun block(blockerId: Long, blockedUserPublicId: UUID) {
+        val target = userRepository.findByPublicId(blockedUserPublicId)
         if (target == null || target.accountStatus != AccountStatus.ACTIVE) {
             throw BusinessException(ErrorCode.BLOCK_TARGET_NOT_FOUND)
+        }
+        val blockedUserId = target.userId!!
+
+        if (blockerId == blockedUserId) {
+            throw BusinessException(ErrorCode.CANNOT_BLOCK_SELF)
         }
         if (!sharesTeam(blockerId, blockedUserId)) {
             throw BusinessException(ErrorCode.BLOCK_FORBIDDEN)
@@ -58,7 +60,9 @@ class BlockService(
     }
 
     @Transactional
-    fun unblock(blockerId: Long, blockedUserId: Long) {
+    fun unblock(blockerId: Long, blockedUserPublicId: UUID) {
+        val blockedUserId = userRepository.findByPublicId(blockedUserPublicId)?.userId
+            ?: throw BusinessException(ErrorCode.BLOCK_NOT_FOUND)
         val block = blockRepository.findByBlockerIdAndBlockedUserId(blockerId, blockedUserId)
             ?: throw BusinessException(ErrorCode.BLOCK_NOT_FOUND)
         blockRepository.delete(block)
@@ -69,13 +73,17 @@ class BlockService(
         val blocks = blockRepository.findAllByBlockerIdOrderByCreatedAtDesc(blockerId)
         if (blocks.isEmpty()) return emptyList()
 
-        val profileById = userService.getUserProfiles(blocks.map { it.blockedUserId })
+        val blockedUserIds = blocks.map { it.blockedUserId }
+        val profileById = userService.getUserProfiles(blockedUserIds)
             .associateBy { it.userId }
+        val publicIdById = userRepository.findByUserIdIn(blockedUserIds)
+            .associate { it.userId to it.publicId }
 
         return blocks.mapNotNull { block ->
             val profile = profileById[block.blockedUserId] ?: return@mapNotNull null
+            val publicId = publicIdById[block.blockedUserId] ?: return@mapNotNull null
             BlockedUserResponse(
-                userId = block.blockedUserId,
+                userPublicId = publicId,
                 name = profile.name,
                 profileImageUrl = profile.profileImageUrl,
                 blockedAt = block.createdAt
