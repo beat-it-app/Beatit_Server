@@ -100,7 +100,9 @@ class NoticeService(
                 commentCount = notice.commentCounter,
                 createdAt = notice.createdAt,
                 writer = writerName,
-                thumbnailUrl = notice.thumbnailImageUrl
+                thumbnailUrl = notice.thumbnailImageUrl,
+                writerProfileImageUrl = userProfile?.profileImageUrl,
+                writerPublicId = userProfile?.userPublicId
             )
         }
 
@@ -199,7 +201,8 @@ class NoticeService(
             images = imageUrls,
             isWriter = notice.userId == userId,
             reaction = reactionDto,
-            commentList = comments
+            commentList = comments,
+            writerPublicId = writerProfile?.userPublicId
         )
     }
 

@@ -1,5 +1,6 @@
 package com.beat_it.chat.service
 
+import com.beat_it.chat.dto.ChatRoomParticipantResponse
 import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.chat.dto.ChatMessageDetailResponse
@@ -157,7 +158,8 @@ class ChatService(
                     senderId = currentUserId,
                     content = savedMessage.content,
                     messageType = savedMessage.type.name,
-                    createdAt = savedMessage.createdAt
+                    createdAt = savedMessage.createdAt,
+                    senderPublicId = userService.getUserPublicId(currentUserId)
                 )
                 val payload = objectMapper.writeValueAsString(messageDetail)
                 kafkaTemplate.send("chat-topic", payload)
@@ -208,7 +210,8 @@ class ChatService(
             senderId = currentUserId,
             content = savedMessage.content,
             messageType = savedMessage.type.name,
-            createdAt = savedMessage.createdAt
+            createdAt = savedMessage.createdAt,
+            senderPublicId = userService.getUserPublicId(currentUserId)
         )
 
         val payload = objectMapper.writeValueAsString(messageDetail)
@@ -313,7 +316,8 @@ class ChatService(
             senderId = senderId,
             content = savedMessage.content,
             messageType = savedMessage.type.name,
-            createdAt = savedMessage.createdAt
+            createdAt = savedMessage.createdAt,
+            senderPublicId = userService.getUserPublicId(senderId)
         )
 
         val payload = objectMapper.writeValueAsString(messageDetail)
@@ -410,7 +414,8 @@ class ChatService(
                 lastId to ChatMessageReadUserResponse(
                     userId = member.userId,
                     name = profile.name,
-                    profileImageUrl = profile.profileImageUrl
+                    profileImageUrl = profile.profileImageUrl,
+                    userPublicId = profile.userPublicId
                 )
             }
             .groupBy({ it.first }, { it.second })
@@ -447,7 +452,16 @@ class ChatService(
             chatroomName = chatRoom.title,
             participantCount = activeParticipantCount,
             messages = messageResponses,
-            hasNext = messageSlice.hasNext()
+            hasNext = messageSlice.hasNext(),
+            participants = otherMembers.mapNotNull { member ->
+                val profile = userProfileMap[member.userId] ?: return@mapNotNull null
+                ChatRoomParticipantResponse(
+                    userId = member.userId,
+                    userPublicId = profile.userPublicId,
+                    name = profile.name,
+                    profileImageUrl = profile.profileImageUrl
+                )
+            }
         )
     }
 
@@ -601,7 +615,8 @@ class ChatService(
                 senderId = userId,
                 content = savedMessage.content,
                 messageType = savedMessage.type.name,
-                createdAt = savedMessage.createdAt
+                createdAt = savedMessage.createdAt,
+                senderPublicId = userService.getUserPublicId(userId)
             )
             val payload = objectMapper.writeValueAsString(messageDetail)
             kafkaTemplate.send("chat-topic", payload)

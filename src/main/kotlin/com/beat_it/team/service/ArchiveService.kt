@@ -229,6 +229,7 @@ class ArchiveService(
             commentList = commentResponses,
             createdAt = archive.createdAt,
             updatedAt = archive.updatedAt,
+            writerPublicId = writerProfile?.userPublicId,
         )
     }
 
@@ -641,6 +642,7 @@ class ArchiveService(
                     userId = mention.mentionedUserId,
                     name = mentionedProfile?.name ?: "알 수 없음",
                     profileImageUrl = mentionedProfile?.profileImageUrl,
+                    userPublicId = mentionedProfile?.userPublicId,
                 )
             }
 
@@ -655,6 +657,7 @@ class ArchiveService(
                 isMine = comment.userId == currentUserId,
                 mentionedUsers = mentionedUserResponses,
                 replies = emptyList(),
+                writerPublicId = writerProfile?.userPublicId,
             )
         }
 

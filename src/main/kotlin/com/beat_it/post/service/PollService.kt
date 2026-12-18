@@ -65,12 +65,18 @@ class PollService(
             poll.closeAt != null && now.isAfter(poll.closeAt)
         }
 
+        val writerProfiles = userService.getUserProfiles(polls.map { it.userId }.distinct())
+            .associateBy { it.userId }
+
         fun Polls.toPollItem() = PollItems(
             pollId = this.pollId!!,
             title = this.title,
             closeAt = this.closeAt,
             pollCount = this.pollCount,
-            isVoted = votedPollIds.contains(this.pollId)
+            isVoted = votedPollIds.contains(this.pollId),
+            writerName = writerProfiles[this.userId]?.name ?: "알 수 없음",
+            writerProfileImageUrl = writerProfiles[this.userId]?.profileImageUrl,
+            writerPublicId = writerProfiles[this.userId]?.userPublicId
         )
 
         return PollListResponse(
@@ -210,7 +216,8 @@ class PollService(
                         userId = voterId,
                         name = profile?.name ?: "알 수 없음",
                         profileImageUrl = profile?.profileImageUrl,
-                        position = memberPositions[voterId]
+                        position = memberPositions[voterId],
+                        userPublicId = profile?.userPublicId
                     )
                 }
             )
@@ -286,7 +293,8 @@ class PollService(
             pollItems = pollItemResponses,
             isWriter = poll.userId == userId,
             commentCount = comments.sumOf { 1 + it.replies.size },
-            commentList = comments
+            commentList = comments,
+            writerPublicId = writerProfile?.userPublicId
         )
     }
 

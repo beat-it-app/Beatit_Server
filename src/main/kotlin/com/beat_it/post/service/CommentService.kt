@@ -165,7 +165,8 @@ class CommentService(
                 MentionUserResponse(
                     userId = mention.mentionedUserId,
                     name = mentionedProfile?.name ?: "알 수 없음",
-                    profileImageUrl = mentionedProfile?.profileImageUrl
+                    profileImageUrl = mentionedProfile?.profileImageUrl,
+                    userPublicId = mentionedProfile?.userPublicId
                 )
             }
 
@@ -179,7 +180,8 @@ class CommentService(
                 isWriter = comment.userId == postWriterId,
                 isMine = comment.userId == currentUserId,
                 mentionedUsers = mentionedUserResponses,
-                replies = emptyList()
+                replies = emptyList(),
+                writerPublicId = writerProfile?.userPublicId
             )
         }
 

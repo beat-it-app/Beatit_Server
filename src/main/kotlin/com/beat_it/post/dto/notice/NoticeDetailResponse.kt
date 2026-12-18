@@ -1,5 +1,6 @@
 package com.beat_it.post.dto.notice
 
+import java.util.UUID
 import com.beat_it.post.dto.CommentResponse
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.OffsetDateTime
@@ -16,7 +17,8 @@ data class NoticeDetailResponse(
     @get:JsonProperty("isWriter")
     val isWriter: Boolean,
     val reaction: NoticeReactionDto,
-    val commentList: List<CommentResponse>
+    val commentList: List<CommentResponse>,
+    val writerPublicId: UUID? = null
 )
 
 data class NoticeReactionDto(

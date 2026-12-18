@@ -1,5 +1,6 @@
 package com.beat_it.team.dto
 
+import java.util.UUID
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.OffsetDateTime
 
@@ -16,4 +17,5 @@ data class ArchiveCommentResponse(
     val isMine: Boolean,
     val mentionedUsers: List<ArchiveMentionUserResponse> = emptyList(),
     val replies: List<ArchiveCommentResponse> = emptyList(),
+    val writerPublicId: UUID? = null,
 )
