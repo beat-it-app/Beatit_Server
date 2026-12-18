@@ -226,21 +226,6 @@ class TeamController(
             .body(BasicResponse.success(responseData, HttpStatus.OK, "팀 멤버 포지션 목록 조회에 성공했습니다."))
     }
 
-    @Operation(summary = "팀 멤버 프로필 조회", description = "현재 팀의 멤버 프로필을 조회합니다. isBlocked로 차단 여부를 알 수 있습니다.")
-    @GetMapping("/members/{targetUserId}")
-    fun getTeamMemberProfile(
-        @AuthenticationPrincipal userDetails: UserDetails,
-        @PathVariable targetUserId: Long
-    ): ResponseEntity<BasicResponse<TeamMemberProfileResponse>> {
-        val userId = extractUserId(userDetails)
-
-        val responseData = teamService.getTeamMemberProfile(userId, targetUserId)
-
-        return ResponseEntity
-            .status(HttpStatus.OK)
-            .body(BasicResponse.success(responseData, HttpStatus.OK, "팀 멤버 프로필 조회에 성공했습니다."))
-    }
-
     @Operation(summary = "팀 멤버 포지션 수정하기")
     @PatchMapping("/members/position")
     fun updateTeamMemberPositions(
