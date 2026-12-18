@@ -9,6 +9,8 @@ data class UserProfileDetailResponse(
     val name: String,
     val profileImageUrl: String,
     val position: String?,
+    @get:JsonProperty("isMe")
+    val isMe: Boolean,
     @get:JsonProperty("isBlocked")
     val isBlocked: Boolean
 )
