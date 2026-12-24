@@ -1,5 +1,6 @@
 package com.beat_it.chat.service
 
+import com.beat_it.moderation.filter.service.ProfanityFilterService
 import com.beat_it.chat.dto.ChatRoomParticipantResponse
 import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
@@ -49,6 +50,7 @@ import java.time.OffsetDateTime
 
 @Service
 class ChatService(
+    private val profanityFilterService: ProfanityFilterService,
     private val blockService: BlockService,
     private val chatRepository: ChatRepository,
     private val chatMemberRepository: ChatMemberRepository,
@@ -115,6 +117,7 @@ class ChatService(
 
     @Transactional
     fun createChatRoom(request: ChatRoomCreateRequest, currentUserId: Long): ChatRoomCreateResponse {
+        val firstMessageContent = profanityFilterService.mask(request.firstMessageContent)
 
         val teamId = userService.getCurrentTeamId(currentUserId)
 
@@ -145,7 +148,7 @@ class ChatService(
                 val firstMessage = ChatMessage(
                     chatRoom = existingRoom,
                     senderId = currentUserId,
-                    content = request.firstMessageContent,
+                    content = firstMessageContent,
                     type = ChatMessageType.TEXT
                 )
                 val savedMessage = chatMessageRepository.saveAndFlush(firstMessage)
@@ -168,7 +171,7 @@ class ChatService(
                     chatRoom = existingRoom,
                     senderId = currentUserId,
                     messageType = ChatMessageType.TEXT,
-                    content = request.firstMessageContent
+                    content = firstMessageContent
                 )
 
                 return ChatRoomCreateResponse(
@@ -195,7 +198,7 @@ class ChatService(
         val firstMessage = ChatMessage(
             chatRoom = savedChatRoom,
             senderId = currentUserId,
-            content = request.firstMessageContent,
+            content = firstMessageContent,
             type = ChatMessageType.TEXT
         )
         val savedMessage = chatMessageRepository.saveAndFlush(firstMessage)
@@ -229,7 +232,7 @@ class ChatService(
             chatRoom = savedChatRoom,
             senderId = currentUserId,
             messageType = ChatMessageType.TEXT,
-            content = request.firstMessageContent
+            content = firstMessageContent
         )
 
         return ChatRoomCreateResponse(
@@ -282,7 +285,7 @@ class ChatService(
             if (type != ChatMessageType.TEXT) {
                 throw BusinessException(ErrorCode.FILE_REQUIRED)
             }
-            request.content ?: throw BusinessException(ErrorCode.CHAT_MESSAGE_REQUIRED)
+            profanityFilterService.mask(request.content ?: throw BusinessException(ErrorCode.CHAT_MESSAGE_REQUIRED))
         }
 
         val chatMessage = ChatMessage(

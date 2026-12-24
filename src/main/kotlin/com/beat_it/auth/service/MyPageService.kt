@@ -16,6 +16,7 @@ import com.beat_it.auth.entity.enum.AccountStatus
 import com.beat_it.auth.repository.*
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
+import com.beat_it.moderation.filter.service.ProfanityFilterService
 import com.beat_it.global.service.FileService
 import com.beat_it.notification.service.NotificationService
 import com.beat_it.notification.service.PushTokenService
@@ -27,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile
 
 @Service
 class MyPageService (
+    private val profanityFilterService: ProfanityFilterService,
     private val userRepository: UserRepository,
     private val userProfilesRepository: UserProfilesRepository,
     private val userAuthAccountRepository: UserAuthAccountRepository,
@@ -96,6 +98,10 @@ class MyPageService (
         val newName = request.name.trim()
         if (newName.isBlank() || newName.length < 2 || newName.length > 10) {
             throw BusinessException(ErrorCode.INVALID_NAME_FORMAT)
+        }
+
+        if (profanityFilterService.containsBannedWord(newName)) {
+            throw BusinessException(ErrorCode.NICKNAME_NOT_ALLOWED)
         }
 
         if (userProfile.name == newName) {
