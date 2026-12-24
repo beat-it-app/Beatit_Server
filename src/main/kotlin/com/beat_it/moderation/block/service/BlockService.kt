@@ -91,8 +91,6 @@ class BlockService(
         }
     }
 
-    // ---------- 다른 도메인에서 사용하는 조회 함수 ----------
-
     /** blockerId가 blockedUserId를 차단했는지 */
     @Transactional(readOnly = true)
     fun isBlocked(blockerId: Long, blockedUserId: Long): Boolean =
