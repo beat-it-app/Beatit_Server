@@ -1,5 +1,6 @@
 package com.beat_it.post.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
@@ -23,6 +24,7 @@ import java.time.OffsetDateTime
 
 @Service
 class PollService(
+    private val blockService: BlockService,
     private val userService: UserService,
     private val pollRepository: PollRepository,
     private val commentService: CommentService,
@@ -44,7 +46,7 @@ class PollService(
         val now = OffsetDateTime.now()
         val pageable = PageRequest.of(page, size)
 
-        val pollsPage = pollRepository.searchPolls(teamId, searchKeyword, now, pageable)
+        val pollsPage = pollRepository.searchPolls(teamId, searchKeyword, now, blockService.getExcludedUserIds(userId), pageable)
         val polls = pollsPage.content
 
         if (polls.isEmpty()) {
@@ -63,12 +65,18 @@ class PollService(
             poll.closeAt != null && now.isAfter(poll.closeAt)
         }
 
+        val writerProfiles = userService.getUserProfiles(polls.map { it.userId }.distinct())
+            .associateBy { it.userId }
+
         fun Polls.toPollItem() = PollItems(
             pollId = this.pollId!!,
             title = this.title,
             closeAt = this.closeAt,
             pollCount = this.pollCount,
-            isVoted = votedPollIds.contains(this.pollId)
+            isVoted = votedPollIds.contains(this.pollId),
+            writerName = writerProfiles[this.userId]?.name ?: "알 수 없음",
+            writerProfileImageUrl = writerProfiles[this.userId]?.profileImageUrl,
+            writerPublicId = writerProfiles[this.userId]?.userPublicId
         )
 
         return PollListResponse(
@@ -108,6 +116,7 @@ class PollService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.pollCreated(
                         teamName = teamName,
                         pollTitle = savedPoll.title,
@@ -207,7 +216,8 @@ class PollService(
                         userId = voterId,
                         name = profile?.name ?: "알 수 없음",
                         profileImageUrl = profile?.profileImageUrl,
-                        position = memberPositions[voterId]
+                        position = memberPositions[voterId],
+                        userPublicId = profile?.userPublicId
                     )
                 }
             )
@@ -283,7 +293,8 @@ class PollService(
             pollItems = pollItemResponses,
             isWriter = poll.userId == userId,
             commentCount = comments.sumOf { 1 + it.replies.size },
-            commentList = comments
+            commentList = comments,
+            writerPublicId = writerProfile?.userPublicId
         )
     }
 

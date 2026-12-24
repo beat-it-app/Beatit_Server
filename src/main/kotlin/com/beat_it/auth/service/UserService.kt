@@ -173,6 +173,10 @@ class UserService (
     }
 
     @Transactional(readOnly = true)
+    fun getUserPublicId(userId: Long): UUID? =
+        userRepository.findById(userId).orElse(null)?.publicId
+
+    @Transactional(readOnly = true)
     fun getUserProfileResponse(userId: Long): UserProfileResponse? {
         return getUserProfiles(listOf(userId)).firstOrNull()
     }
@@ -186,6 +190,7 @@ class UserService (
         return profiles.map { profile ->
             UserProfileResponse(
                 userId = profile.user?.userId ?: 0L,
+                userPublicId = profile.user!!.publicId,
                 name = profile.name,
                 profileImageUrl = profile.authFile?.cdnUrl
                     ?: profile.defaultProfileImage?.let { fileService.getFileUrl(it.storageKey) }

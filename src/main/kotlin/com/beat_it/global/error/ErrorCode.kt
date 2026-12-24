@@ -170,6 +170,20 @@ enum class ErrorCode(
     PERFORMANCE_SETLIST_MUSIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "PERFORMANCE-016", "음원 설명은 50자 이하여야 합니다."),
     PERFORMANCE_HOST_CONTACT_OR_LINK_REQUIRED(HttpStatus.BAD_REQUEST, "PERFORMANCE-017", "호스트 연락처와 링크 중 하나만 입력해야 합니다."),
 
+    // --- 신고 관련 에러 (REPORT) ---
+    REPORT_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT-001", "신고할 콘텐츠를 찾을 수 없습니다."),
+    REPORT_FORBIDDEN(HttpStatus.FORBIDDEN, "REPORT-002", "신고할 권한이 없는 콘텐츠입니다."),
+    CANNOT_REPORT_OWN_CONTENT(HttpStatus.BAD_REQUEST, "REPORT-003", "본인이 작성한 콘텐츠는 신고할 수 없습니다."),
+    REPORT_DUPLICATED(HttpStatus.CONFLICT, "REPORT-004", "이미 신고한 콘텐츠입니다."),
+    REPORT_DETAIL_TOO_LONG(HttpStatus.BAD_REQUEST, "REPORT-005", "상세 사유는 500자 이하로 입력해주세요."),
+
+    // --- 차단 관련 에러 (BLOCK) ---
+    CANNOT_BLOCK_SELF(HttpStatus.BAD_REQUEST, "BLOCK-001", "자기 자신은 차단할 수 없습니다."),
+    BLOCK_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCK-002", "차단할 사용자를 찾을 수 없습니다."),
+    BLOCK_FORBIDDEN(HttpStatus.FORBIDDEN, "BLOCK-003", "같은 팀 멤버만 차단할 수 있습니다."),
+    ALREADY_BLOCKED(HttpStatus.CONFLICT, "BLOCK-004", "이미 차단한 사용자입니다."),
+    BLOCK_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCK-005", "차단한 사용자가 아닙니다."),
+
     // --- 8. 알림 관련 에러 (NOTIFICATION) ---
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "NOTIFICATION-001", "알림을 찾을 수 없습니다."),
     NOTIFICATION_NO_PERMISSION(HttpStatus.FORBIDDEN, "NOTIFICATION-002", "해당 알림에 대한 권한이 없습니다."),

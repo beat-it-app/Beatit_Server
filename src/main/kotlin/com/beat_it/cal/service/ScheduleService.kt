@@ -1,5 +1,6 @@
 package com.beat_it.cal.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.cal.dto.CalendarSchedule
 import com.beat_it.cal.dto.CalendarSchedulesResponse
@@ -36,6 +37,7 @@ import java.time.ZoneOffset
 
 @Service
 class ScheduleService(
+    private val blockService: BlockService,
     private val scheduleRepository: ScheduleRepository,
     private val scheduleParticipantRepository: ScheduleParticipantRepository,
     private val scheduleFileRepository: ScheduleFileRepository,
@@ -96,6 +98,7 @@ class ScheduleService(
                 NotificationEvent(
                     targetUserIds = targets,
                     teamId = currentTeamId,
+                    senderId = userId,
                     message = NotificationTemplate.scheduleRegistered(
                         teamName = teamName,
                         scheduleTitle = savedSchedule.title,
@@ -181,6 +184,7 @@ class ScheduleService(
                 NotificationEvent(
                     targetUserIds = addedParticipantIds,
                     teamId = schedule.teamId,
+                    senderId = userId,
                     message = NotificationTemplate.scheduleMemberAdded(
                         teamName = teamName,
                         scheduleTitle = schedule.title,
@@ -236,6 +240,11 @@ class ScheduleService(
             )
         }
 
+        val profileMap = userService.getUserProfiles(
+            (listOf(schedule.userId) + schedule.participants.map { it.userId }).distinct()
+        ).associateBy { it.userId }
+        val writerProfile = profileMap[schedule.userId]
+
         return ScheduleDetailResponse(
             scheduleId = schedule.scheduleId!!,
             teamId = schedule.teamId,
@@ -250,11 +259,17 @@ class ScheduleService(
             participants = schedule.participants.map { participant ->
                 ParticipantResponse(
                     scheduleParticipantId = participant.scheduleParticipantId!!,
-                    userId = participant.userId
+                    userId = participant.userId,
+                    name = profileMap[participant.userId]?.name ?: "알 수 없음",
+                    profileImageUrl = profileMap[participant.userId]?.profileImageUrl,
+                    userPublicId = profileMap[participant.userId]?.userPublicId
                 )
             },
             files = fileResponses,
-            musics = musicResponses
+            musics = musicResponses,
+            writerName = writerProfile?.name ?: "알 수 없음",
+            writerProfileImageUrl = writerProfile?.profileImageUrl,
+            writerPublicId = writerProfile?.userPublicId
         )
     }
 
@@ -267,7 +282,9 @@ class ScheduleService(
 
         val startAt = OffsetDateTime.now()
         val endAt = startAt.plusDays(7)
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val schedules = scheduleRepository.findUpcomingByTeamIdAndRange(teamId, startAt, endAt)
+            .filter { it.userId !in blockedUserIds }
 
         val locationNamesById = locationService.getLocationNamesByIds(
             schedules.mapNotNull { it.locationId }.distinct()
@@ -301,7 +318,9 @@ class ScheduleService(
         val startDateTime = OffsetDateTime.of(startLocalDate, LocalTime.MIN, zoneOffset)
         val endDateTime = OffsetDateTime.of(endLocalDate, LocalTime.MAX, zoneOffset)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val schedules = scheduleRepository.findByTeamIdAndMonthRange(currentTeamId, startDateTime, endDateTime)
+            .filter { it.userId !in blockedUserIds }
 
         val calendarSchedules = schedules.map { schedule ->
             CalendarSchedule(
@@ -328,7 +347,9 @@ class ScheduleService(
         val startDateTime = OffsetDateTime.of(targetLocalDate, LocalTime.MIN, zoneOffset)
         val endDateTime = OffsetDateTime.of(targetLocalDate, LocalTime.MAX, zoneOffset)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val schedules = scheduleRepository.findByTeamIdAndDailyRange(currentTeamId, startDateTime, endDateTime)
+            .filter { it.userId !in blockedUserIds }
 
         if (schedules.isEmpty()) {
             return DateSchedulesResponse(items = emptyList())
@@ -338,7 +359,7 @@ class ScheduleService(
 
         val participants = scheduleParticipantRepository.findAllByScheduleScheduleIdIn(scheduleIds)
 
-        val participantUserIds = participants.map { it.userId }.distinct()
+        val participantUserIds = (participants.map { it.userId } + schedules.map { it.userId }).distinct()
         val userProfileMap = if (participantUserIds.isNotEmpty()) {
             userService.getUserProfiles(participantUserIds).associateBy { it.userId }
         } else {
@@ -352,7 +373,8 @@ class ScheduleService(
                 ScheduleParticipantProfileResponse(
                     userId = participant.userId,
                     name = profile?.name ?: "알 수 없음",
-                    profileImageUrl = profile?.profileImageUrl
+                    profileImageUrl = profile?.profileImageUrl,
+                    userPublicId = profile?.userPublicId
                 )
             }
         )
@@ -367,7 +389,10 @@ class ScheduleService(
                 startsAt = schedule.startsAt,
                 endsAt = schedule.endsAt,
                 locationId = schedule.locationId,
-                participants = participantsByScheduleId[scheduleId] ?: emptyList()
+                participants = participantsByScheduleId[scheduleId] ?: emptyList(),
+                writerName = userProfileMap[schedule.userId]?.name ?: "알 수 없음",
+                writerProfileImageUrl = userProfileMap[schedule.userId]?.profileImageUrl,
+                writerPublicId = userProfileMap[schedule.userId]?.userPublicId
             )
         }
 

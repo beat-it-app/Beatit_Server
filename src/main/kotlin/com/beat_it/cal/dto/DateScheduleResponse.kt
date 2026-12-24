@@ -1,5 +1,6 @@
 package com.beat_it.cal.dto
 
+import java.util.UUID
 import java.time.OffsetDateTime
 
 data class DateSchedulesResponse(
@@ -13,11 +14,15 @@ data class DateSchedule(
     val startsAt: OffsetDateTime,
     val endsAt: OffsetDateTime,
     val locationId: Long?,
-    val participants: List<ScheduleParticipantProfileResponse>
+    val participants: List<ScheduleParticipantProfileResponse>,
+    val writerName: String = "알 수 없음",
+    val writerProfileImageUrl: String? = null,
+    val writerPublicId: UUID? = null
 )
 
 data class ScheduleParticipantProfileResponse(
     val userId: Long,
     val name: String,
-    val profileImageUrl: String?
+    val profileImageUrl: String?,
+    val userPublicId: UUID? = null
 )

@@ -207,6 +207,7 @@ class TeamService(
                 userName = member.userName,
                 profileImageUrl = member.profileImageUrl,
                 position = member.position,
+                userPublicId = member.userPublicId,
             )
         }
 
@@ -258,6 +259,7 @@ class TeamService(
                 NotificationEvent(
                     targetUserIds = managerUserIds,
                     teamId = team.teamId!!,
+                    senderId = userId,
                     message = NotificationTemplate.memberJoin(team.teamName, memberName)
                 )
             )
@@ -397,6 +399,7 @@ class TeamService(
                 userName = it.userName,
                 profileImageUrl = it.profileImageUrl,
                 position = it.position,
+                userPublicId = it.userPublicId,
             )
         }
 
@@ -444,6 +447,7 @@ class TeamService(
                 userName = it.userName,
                 profileImageUrl = it.profileImageUrl,
                 position = it.position,
+                userPublicId = it.userPublicId,
             )
         }
 

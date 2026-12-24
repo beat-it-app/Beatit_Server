@@ -106,6 +106,7 @@ class MeetitService(
                 NotificationEvent(
                     targetUserIds = targets,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.meetitCreated(
                         teamName = teamName,
                         meetitTitle = savedMeetit.title,
@@ -178,7 +179,8 @@ class MeetitService(
             MeetitParticipantInfoResponse(
                 userId = p.userId,
                 name = profile?.name ?: "알 수 없음",
-                isResponded = isResponded
+                isResponded = isResponded,
+                userPublicId = profile?.userPublicId
             )
         }
 

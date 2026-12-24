@@ -74,6 +74,9 @@ kakao:
 apple:
   bundle-id: com.beatit.ios
 
+moderation:
+  alert-email: onbeat.it@gmail.com
+
 terms:
   current-version: v1.2.0
 
