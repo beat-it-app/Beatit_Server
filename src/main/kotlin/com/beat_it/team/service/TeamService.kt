@@ -203,7 +203,11 @@ class TeamService(
             }
 
         val members = toTeamMemberInfos(
-            teamMembershipRepository.findTop10ActiveByTeamId(teamId, PageRequest.of(0, 10)),
+            teamMembershipRepository.findTop10ActiveByTeamId(
+                teamId,
+                blockService.getExcludedUserIds(userId),
+                PageRequest.of(0, 10)
+            ),
             userId
         ).map { member ->
             TeamDetailMemberResponse(
@@ -396,7 +400,9 @@ class TeamService(
         val teamId = userService.getCurrentTeamId(userId)
         validateTeamMember(teamId, userId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val memberships = teamMembershipRepository.findAllActiveByTeamId(teamId)
+            .filter { it.userId !in blockedUserIds }
         val memberItems = toTeamMemberInfos(memberships, userId)
         val sortedMembers = memberItems.sortedBy { it.userName }.map {
             MemberPositionItem(
@@ -444,7 +450,9 @@ class TeamService(
             }
         }
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val memberships = teamMembershipRepository.findAllActiveByTeamId(teamId)
+            .filter { it.userId !in blockedUserIds }
         val memberItems = toTeamMemberInfos(memberships, userId)
         val sortedMembers = memberItems.sortedBy { it.userName }.map {
             MemberPositionItem(

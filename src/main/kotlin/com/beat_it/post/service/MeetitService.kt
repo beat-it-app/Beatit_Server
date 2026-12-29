@@ -3,6 +3,7 @@ package com.beat_it.post.service
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.post.dto.meetit.*
 import com.beat_it.post.entity.meetit.Meetit
 import com.beat_it.post.entity.meetit.MeetitParticipant
@@ -30,6 +31,7 @@ import java.time.ZoneId
 @Service
 class MeetitService(
     private val userService: UserService,
+    private val blockService: BlockService,
     private val meetitRepository: MeetitRepository,
     private val meetitParticipantRepository: MeetitParticipantRepository,
     private val meetitResponseRepository: MeetitResponseRepository,
@@ -121,7 +123,8 @@ class MeetitService(
     fun getMeetitList(userId: Long, page: Int = 0, size: Int = 10): MeetitListResponse {
         val teamId = userService.getCurrentTeamId(userId)
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
-        val meetitsPage = meetitRepository.findByTeamId(teamId, pageable)
+        val excludedUserIds = blockService.getExcludedUserIds(userId)
+        val meetitsPage = meetitRepository.findByTeamIdAndUserIdNotIn(teamId, excludedUserIds, pageable)
 
         val writerProfiles = userService.getUserProfiles(meetitsPage.content.map { it.userId }.distinct())
             .associateBy { it.userId }
