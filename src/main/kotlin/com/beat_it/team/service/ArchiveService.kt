@@ -161,8 +161,14 @@ class ArchiveService(
             archiveCommentsRepository.countCommentsByArchiveIds(pageArchives.map { it.archiveId!! })
                 .associate { it.archiveId to it.commentCount.toInt() }
         }
+        val writerProfiles = userService.getUserProfiles(pageArchives.map { it.writerId }.distinct())
+            .associateBy { it.userId }
         val archives = pageArchives.map { archive ->
-            archive.toListItemResponse(teamId, commentCounts[archive.archiveId] ?: 0)
+            archive.toListItemResponse(
+                teamId = teamId,
+                actualCommentCount = commentCounts[archive.archiveId] ?: 0,
+                writerName = writerProfiles[archive.writerId]?.name ?: "알 수 없음",
+            )
         }
 
         return ArchiveListResponse(
@@ -172,11 +178,16 @@ class ArchiveService(
         )
     }
 
-    private fun Archives.toListItemResponse(teamId: Long, actualCommentCount: Int): ArchiveListItemResponse {
+    private fun Archives.toListItemResponse(
+        teamId: Long,
+        actualCommentCount: Int,
+        writerName: String,
+    ): ArchiveListItemResponse {
         return ArchiveListItemResponse(
             archiveId = archiveId!!,
             teamId = teamId,
             writerId = writerId,
+            writerName = writerName,
             title = title,
             roadAddress = roadAddress,
             archiveImageUrl = archiveImageUrl,

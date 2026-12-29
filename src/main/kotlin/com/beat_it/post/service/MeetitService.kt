@@ -123,6 +123,9 @@ class MeetitService(
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
         val meetitsPage = meetitRepository.findByTeamId(teamId, pageable)
 
+        val writerProfiles = userService.getUserProfiles(meetitsPage.content.map { it.userId }.distinct())
+            .associateBy { it.userId }
+
         val meetitList = meetitsPage.content.map { meetit ->
             val meetitId = meetit.meetitId!!
             val participants = meetitParticipantRepository.findByMeetitMeetitId(meetitId)
@@ -142,6 +145,7 @@ class MeetitService(
             MeetitListItemResponse(
                 meetitId = meetitId,
                 title = meetit.title,
+                writerName = writerProfiles[meetit.userId]?.name ?: "알 수 없음",
                 totalInvitedCount = meetit.totalInvitedCount,
                 respondedCount = respondedCount,
                 myResponseStatus = myResponseStatus,

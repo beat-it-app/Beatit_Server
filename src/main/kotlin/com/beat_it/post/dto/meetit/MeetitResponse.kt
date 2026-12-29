@@ -17,6 +17,7 @@ enum class MyResponseStatus {
 data class MeetitListItemResponse(
     val meetitId: Long,
     val title: String,
+    val writerName: String,
     val totalInvitedCount: Int,
     val respondedCount: Int,
     val myResponseStatus: MyResponseStatus,

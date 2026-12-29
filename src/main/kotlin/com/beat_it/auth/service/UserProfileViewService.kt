@@ -41,6 +41,7 @@ class UserProfileViewService(
             name = profile.name,
             profileImageUrl = profile.profileImageUrl,
             position = targetMembership.position,
+            teamRole = targetMembership.teamRole,
             isMe = viewerId == targetId,
             isBlocked = viewerId != targetId && blockService.isBlocked(viewerId, targetId)
         )
