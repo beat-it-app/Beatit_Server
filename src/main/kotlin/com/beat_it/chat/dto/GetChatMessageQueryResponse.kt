@@ -1,5 +1,6 @@
 package com.beat_it.chat.dto
 
+import java.util.UUID
 import com.beat_it.auth.dto.UserProfileResponse
 import com.beat_it.chat.entity.ChatMessage
 import com.fasterxml.jackson.annotation.JsonProperty
@@ -18,7 +19,8 @@ data class GetChatMessageQueryResponse(
     val createdAt: OffsetDateTime,
     @get:JsonProperty("isMine")
     val isMine: Boolean,
-    val readByUsers: List<ChatMessageReadUserResponse> = emptyList()
+    val readByUsers: List<ChatMessageReadUserResponse> = emptyList(),
+    val senderPublicId: UUID? = null
 ) {
     companion object {
         fun of(
@@ -41,7 +43,8 @@ data class GetChatMessageQueryResponse(
                 fileSizeDisplay = fileSizeDisplay,
                 createdAt = message.createdAt,
                 isMine = isMine,
-                readByUsers = readByUsers
+                readByUsers = readByUsers,
+                senderPublicId = profile?.userPublicId
             )
         }
     }

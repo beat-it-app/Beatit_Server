@@ -1,5 +1,6 @@
 package com.beat_it.notification.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class NotificationService(
+    private val blockService: BlockService,
     private val notificationRepository: NotificationRepository,
     private val teamService: TeamService,
     private val userService: UserService,
@@ -129,8 +131,9 @@ class NotificationService(
     }
 
     @Transactional
-    fun sendNotification(userId: Long, teamId: Long, message: NotificationMessage
+    fun sendNotification(userId: Long, teamId: Long, message: NotificationMessage, senderId: Long? = null
     ): Notifications? {
+        if (excludeBlockers(listOf(userId), senderId).isEmpty()) return null
         val allowed = notificationSettingService.filterEnabledUserIds(listOf(userId), message)
         if (allowed.isEmpty()) return null
 
@@ -156,9 +159,9 @@ class NotificationService(
     }
 
     @Transactional
-    fun sendNotifications(userIds: List<Long>, teamId: Long, message: NotificationMessage
+    fun sendNotifications(userIds: List<Long>, teamId: Long, message: NotificationMessage, senderId: Long? = null
     ): List<Notifications> {
-        val distinctUserIds = userIds.distinct()
+        val distinctUserIds = excludeBlockers(userIds.distinct(), senderId)
         if (distinctUserIds.isEmpty()) return emptyList()
 
         val allowedUserIds = notificationSettingService.filterEnabledUserIds(distinctUserIds, message)
@@ -183,6 +186,12 @@ class NotificationService(
         val savedNotifications = notificationRepository.saveAll(notifications)
         pushNotificationService.sendPushes(savedNotifications)
         return savedNotifications
+    }
+
+    private fun excludeBlockers(userIds: List<Long>, senderId: Long?): List<Long> {
+        if (senderId == null || userIds.isEmpty()) return userIds
+        val blockerIds = blockService.getBlockerIds(senderId)
+        return if (blockerIds.isEmpty()) userIds else userIds.filter { it !in blockerIds }
     }
 
     // 테스트용: 카프카를 통한 샘플 알림 4개 발행

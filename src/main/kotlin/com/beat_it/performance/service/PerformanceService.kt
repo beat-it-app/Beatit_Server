@@ -131,8 +131,8 @@ class PerformanceService(
     }
 
     @Transactional(readOnly = true)
-    fun getPerformanceDetail(userId: Long, publicId: UUID): PerformanceResponse {
-        userService.validateUserExists(userId)
+    fun getPerformanceDetail(userId: Long?, publicId: UUID): PerformanceResponse {
+        userId?.let { userService.validateUserExists(it) }
         val performance = findPerformanceOrThrow(publicId)
 
         return toPerformanceResponse(performance, userId)
@@ -462,7 +462,7 @@ class PerformanceService(
         return toPerformanceResponse(performance, userId)
     }
 
-    private fun toPerformanceResponse(performance: Performances, currentUserId: Long): PerformanceResponse {
+    private fun toPerformanceResponse(performance: Performances, currentUserId: Long?): PerformanceResponse {
         val teamName = runCatching { teamService.findTeamForCommandOrThrow(performance.teamId).teamName }.getOrNull()
         val locationResponse = performance.location?.let { LocationResponse.from(it) }
         val files = performanceFilesRepository.findByPerformanceOrderByDisplayOrderAsc(performance)
@@ -482,7 +482,7 @@ class PerformanceService(
             poster = poster,
             detailImages = detailImages,
             prices = prices,
-            isWriter = performance.createdUserId == currentUserId
+            isWriter = currentUserId != null && performance.createdUserId == currentUserId
         )
     }
 

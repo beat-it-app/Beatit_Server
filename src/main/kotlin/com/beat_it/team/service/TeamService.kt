@@ -5,6 +5,7 @@ import com.beat_it.chat.service.ChatService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
 import com.beat_it.global.service.FileService
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.team.dto.*
 import com.beat_it.team.dto.teamMember.*
 import com.beat_it.team.entity.TeamLinks
@@ -30,6 +31,7 @@ import java.util.UUID
 @Service
 class TeamService(
     private val userService: UserService,
+    private val blockService: BlockService,
     private val teamRepository: TeamRepository,
     private val teamLinksRepository: TeamLinksRepository,
     private val teamMembershipRepository: TeamMembershipRepository,
@@ -201,12 +203,18 @@ class TeamService(
             }
 
         val members = toTeamMemberInfos(
-            teamMembershipRepository.findTop10ActiveByTeamId(teamId, PageRequest.of(0, 10))
+            teamMembershipRepository.findTop10ActiveByTeamId(
+                teamId,
+                blockService.getExcludedUserIds(userId),
+                PageRequest.of(0, 10)
+            ),
+            userId
         ).map { member ->
             TeamDetailMemberResponse(
                 userName = member.userName,
                 profileImageUrl = member.profileImageUrl,
                 position = member.position,
+                userPublicId = member.userPublicId,
             )
         }
 
@@ -350,9 +358,11 @@ class TeamService(
         val teamId = userService.getCurrentTeamId(userId)
         val requesterMembership = findActiveMembershipOrThrow(teamId, userId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val memberships = teamMembershipRepository.findAllActiveByTeamId(teamId)
+            .filter { it.userId !in blockedUserIds }
 
-        val allMemberItems = toTeamMemberInfos(memberships)
+        val allMemberItems = toTeamMemberInfos(memberships, userId)
 
         val filteredMembers = if (!keyword.isNullOrBlank()) {
             val searchKeyword = keyword.trim()
@@ -389,14 +399,17 @@ class TeamService(
         val teamId = userService.getCurrentTeamId(userId)
         validateTeamMember(teamId, userId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val memberships = teamMembershipRepository.findAllActiveByTeamId(teamId)
-        val memberItems = toTeamMemberInfos(memberships)
+            .filter { it.userId !in blockedUserIds }
+        val memberItems = toTeamMemberInfos(memberships, userId)
         val sortedMembers = memberItems.sortedBy { it.userName }.map {
             MemberPositionItem(
                 userId = it.userId,
                 userName = it.userName,
                 profileImageUrl = it.profileImageUrl,
                 position = it.position,
+                userPublicId = it.userPublicId,
             )
         }
 
@@ -436,14 +449,17 @@ class TeamService(
             }
         }
 
+        val blockedUserIds = blockService.getBlockedUserIds(userId)
         val memberships = teamMembershipRepository.findAllActiveByTeamId(teamId)
-        val memberItems = toTeamMemberInfos(memberships)
+            .filter { it.userId !in blockedUserIds }
+        val memberItems = toTeamMemberInfos(memberships, userId)
         val sortedMembers = memberItems.sortedBy { it.userName }.map {
             MemberPositionItem(
                 userId = it.userId,
                 userName = it.userName,
                 profileImageUrl = it.profileImageUrl,
                 position = it.position,
+                userPublicId = it.userPublicId,
             )
         }
 
@@ -707,7 +723,8 @@ class TeamService(
                 listOf(
                     targetMembership,
                     requesterMembership,
-                )
+                ),
+                requesterMembership.userId
             ),
         )
     }
@@ -738,7 +755,8 @@ class TeamService(
 
         return TeamManageResponse(
             updatedMembers = toTeamMemberInfos(
-                listOf(targetMembership)
+                listOf(targetMembership),
+                requesterMembership.userId
             ),
         )
     }
@@ -782,6 +800,7 @@ class TeamService(
 
     private fun toTeamMemberInfos(
         memberships: List<TeamMemberships>,
+        viewerId: Long,
     ): List<MemberItems> {
         val userInfoById = userService.getUserSimpleInfos(
             memberships.map { membership ->
@@ -800,6 +819,7 @@ class TeamService(
                 profileImageUrl = userInfo.profileImageUrl,
                 teamRole = membership.teamRole,
                 position = membership.position,
+                isMe = membership.userId == viewerId,
             )
         }
     }

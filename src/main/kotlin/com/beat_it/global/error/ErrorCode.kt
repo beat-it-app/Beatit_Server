@@ -30,6 +30,8 @@ enum class ErrorCode(
     EMAIL_DUPLICATED(HttpStatus.BAD_REQUEST, "SIGNUP-010", "이미 가입된 이메일입니다."),
     INVALID_PASSWORD_FORMAT(HttpStatus.BAD_REQUEST, "SIGNUP-011", "비밀번호는 영문, 숫자, 특수문자(!@#$%^&*?_~)를 포함하여 8~20자여야 합니다."),
     SAME_AS_OLD_PASSWORD(HttpStatus.BAD_REQUEST, "SIGNUP-012", "기존 비밀번호와 동일한 비밀번호로 변경할 수 없습니다."),
+    TERMS_NOT_AGREED(HttpStatus.BAD_REQUEST, "SIGNUP-013", "이용약관 동의와 만 14세 이상 확인이 필요합니다."),
+    INVALID_TERMS_VERSION(HttpStatus.BAD_REQUEST, "SIGNUP-014", "현재 이용약관 버전과 일치하지 않습니다. 최신 약관에 다시 동의해주세요."),
 
     IDENTIFIER_NOT_FOUND(HttpStatus.NOT_FOUND, "LOGIN-001", "존재하지 않는 아이디입니다."),
     INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "LOGIN-002", "비밀번호가 일치하지 않습니다."),
@@ -42,6 +44,8 @@ enum class ErrorCode(
     PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "LOGIN-009", "프로필이 생성되지 않았습니다."),
     DUPLICATE_NAME(HttpStatus.BAD_REQUEST, "LOGIN-010", "기존 이름과 동일한 이름으로 변경할 수 없습니다."),
     USER_WITHDRAWN_PENDING(HttpStatus.FORBIDDEN, "LOGIN-011", "탈퇴 유예 중인 계정입니다. 탈퇴를 취소하시겠습니까?"),
+    TERMS_AGREEMENT_REQUIRED(HttpStatus.FORBIDDEN, "LOGIN-012", "이용약관 동의 후 이용할 수 있습니다."),
+    NICKNAME_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "LOGIN-013", "사용할 수 없는 단어가 포함된 이름입니다."),
 
     // --- 4. 일정 관련 에러 (CALENDAR) ---
     CALENDAR_NO_CONTENT_TO_UPDATE(HttpStatus.BAD_REQUEST, "CALENDAR-001", "변경할 내용이 없습니다."),
@@ -165,6 +169,20 @@ enum class ErrorCode(
     PERFORMANCE_SETLIST_MUSIC_REQUIRED(HttpStatus.BAD_REQUEST, "PERFORMANCE-015", "셋리스트에는 음원이 필수입니다."),
     PERFORMANCE_SETLIST_MUSIC_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "PERFORMANCE-016", "음원 설명은 50자 이하여야 합니다."),
     PERFORMANCE_HOST_CONTACT_OR_LINK_REQUIRED(HttpStatus.BAD_REQUEST, "PERFORMANCE-017", "호스트 연락처와 링크 중 하나만 입력해야 합니다."),
+
+    // --- 신고 관련 에러 (REPORT) ---
+    REPORT_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT-001", "신고할 콘텐츠를 찾을 수 없습니다."),
+    REPORT_FORBIDDEN(HttpStatus.FORBIDDEN, "REPORT-002", "신고할 권한이 없는 콘텐츠입니다."),
+    CANNOT_REPORT_OWN_CONTENT(HttpStatus.BAD_REQUEST, "REPORT-003", "본인이 작성한 콘텐츠는 신고할 수 없습니다."),
+    REPORT_DUPLICATED(HttpStatus.CONFLICT, "REPORT-004", "이미 신고한 콘텐츠입니다."),
+    REPORT_DETAIL_TOO_LONG(HttpStatus.BAD_REQUEST, "REPORT-005", "상세 사유는 500자 이하로 입력해주세요."),
+
+    // --- 차단 관련 에러 (BLOCK) ---
+    CANNOT_BLOCK_SELF(HttpStatus.BAD_REQUEST, "BLOCK-001", "자기 자신은 차단할 수 없습니다."),
+    BLOCK_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCK-002", "차단할 사용자를 찾을 수 없습니다."),
+    BLOCK_FORBIDDEN(HttpStatus.FORBIDDEN, "BLOCK-003", "같은 팀 멤버만 차단할 수 있습니다."),
+    ALREADY_BLOCKED(HttpStatus.CONFLICT, "BLOCK-004", "이미 차단한 사용자입니다."),
+    BLOCK_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCK-005", "차단한 사용자가 아닙니다."),
 
     // --- 8. 알림 관련 에러 (NOTIFICATION) ---
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "NOTIFICATION-001", "알림을 찾을 수 없습니다."),

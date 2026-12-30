@@ -58,6 +58,7 @@ class AuthService (
     private val appleAuthService: AppleAuthService,
     private val refreshTokenService: RefreshTokenService,
     private val emailService: EmailService,
+    private val termsService: TermsService,
     private val redisTemplate: StringRedisTemplate,
     private val pushTokenService: PushTokenService,
     private val teamService: TeamService,
@@ -79,6 +80,8 @@ class AuthService (
 
     @Transactional
     fun signUp(dto : SignUpRequest): SignUpResponse {
+        termsService.validateRequest(dto.termsAgreed, dto.ageConfirmed, dto.termsVersion)
+
         val identifier = dto.identifier
         checkDuplicateIdentifier(identifier)
 
@@ -97,6 +100,7 @@ class AuthService (
             role = Role.USER,
             accountStatus = AccountStatus.ACTIVE
         )
+        user.agreeTerms(termsService.currentVersion)
         user = userRepository.save(user)
 
         val userSetting = UserSettings.createNewUser(
@@ -176,6 +180,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = userAuthAccount.socialProvider
             )
         )
@@ -249,6 +254,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.GOOGLE
             )
         )
@@ -313,6 +319,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.KAKAO
             )
         )
@@ -377,6 +384,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.NAVER
             )
         )
@@ -387,6 +395,10 @@ class AuthService (
         val applePayload = appleAuthService.verifyToken(dto.identityToken)
 
         var userAuthAccount = userAuthAccountRepository.findByAppleId(applePayload.appleId)
+
+        val resolvedEmail = dto.email?.takeIf { it.isNotBlank() }
+            ?: applePayload.email?.takeIf { it.isNotBlank() }
+            ?: "${applePayload.appleId}@apple.user"
 
         if (userAuthAccount == null) {
             var user = Users.createNewUser(
@@ -401,8 +413,6 @@ class AuthService (
             )
             userSettingsRepository.save(userSetting)
 
-            val resolvedEmail = dto.email ?: applePayload.email ?: "${applePayload.appleId}@apple.user"
-
             userAuthAccount = UserAuthAccounts.createSocialUser(
                 user = user,
                 email = resolvedEmail,
@@ -410,6 +420,16 @@ class AuthService (
                 provider = SocialProvider.APPLE
             )
             userAuthAccountRepository.save(userAuthAccount)
+        } else if (userAuthAccount.email.isBlank() || userAuthAccount.email.endsWith("@apple.user")) {
+            val validEmail = dto.email?.takeIf { it.isNotBlank() }
+                ?: applePayload.email?.takeIf { it.isNotBlank() }
+            if (validEmail != null) {
+                userAuthAccount.email = validEmail
+                userAuthAccountRepository.save(userAuthAccount)
+            } else if (userAuthAccount.email.isBlank()) {
+                userAuthAccount.email = resolvedEmail
+                userAuthAccountRepository.save(userAuthAccount)
+            }
         }
 
         val user = userAuthAccount.user
@@ -443,6 +463,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = SocialProvider.APPLE
             )
         )
@@ -545,6 +566,7 @@ class AuthService (
                 userId = user.userId,
                 role = user.role,
                 isCreatedProfile = isCreatedProfile,
+                requiresTermsAgreement = termsService.requiresAgreement(user),
                 socialProvider = userAuthAccount?.socialProvider
             )
         )
@@ -721,10 +743,16 @@ class AuthService (
         )
     }
 
+    @Transactional
     fun logout(userId: Long, deviceId: String? = null) {
         refreshTokenService.deleteRefreshToken(userId.toString())
-        if (!deviceId.isNullOrBlank()) {
+        val deactivated = if (!deviceId.isNullOrBlank()) {
             pushTokenService.deactivateToken(userId, deviceId)
+        } else {
+            false
+        }
+        if (!deactivated) {
+            pushTokenService.deactivateAllUserTokens(userId)
         }
     }
 

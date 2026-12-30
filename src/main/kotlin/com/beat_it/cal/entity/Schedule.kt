@@ -1,5 +1,8 @@
 package com.beat_it.cal.entity
 
+import jakarta.persistence.EntityListeners
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
@@ -14,6 +17,7 @@ import java.util.UUID
 
 @Entity
 @Table(name = "schedules")
+@EntityListeners(ProfanityMaskListener::class)
 class Schedule(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,6 +31,7 @@ class Schedule(
     val userId: Long,
 
     @Column(nullable = false, length = 200)
+    @Masked
     var title: String,
 
     @Column(name = "starts_at")
@@ -39,6 +44,7 @@ class Schedule(
     var locationId: Long? = null,
 
     @Column(length = 500)
+    @Masked
     var content: String? = null
 
 ) : BaseUpdatedTimeEntity() {

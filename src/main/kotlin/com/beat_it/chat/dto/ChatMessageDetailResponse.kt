@@ -1,5 +1,6 @@
 package com.beat_it.chat.dto
 
+import java.util.UUID
 import java.time.OffsetDateTime
 
 data class ChatMessageDetailResponse(
@@ -8,7 +9,8 @@ data class ChatMessageDetailResponse(
     val senderId: Long,
     val content: String,
     val messageType: String,
-    val createdAt: OffsetDateTime
+    val createdAt: OffsetDateTime,
+    val senderPublicId: UUID? = null
 ) {
     companion object {
         fun of(

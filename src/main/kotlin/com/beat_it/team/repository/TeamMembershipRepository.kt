@@ -36,10 +36,12 @@ interface TeamMembershipRepository : JpaRepository<TeamMemberships, Long> {
         JOIN Users u ON tm.userId = u.userId
         WHERE tm.team.teamId = :teamId
           AND u.accountStatus = com.beat_it.auth.entity.enum.AccountStatus.ACTIVE
+          AND tm.userId NOT IN :excludedUserIds
         ORDER BY tm.joinedAt ASC
     """)
     fun findTop10ActiveByTeamId(
         @Param("teamId") teamId: Long,
+        @Param("excludedUserIds") excludedUserIds: Collection<Long>,
         pageable: Pageable
     ): List<TeamMemberships>
 

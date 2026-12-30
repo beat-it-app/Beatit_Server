@@ -15,10 +15,12 @@ interface NoticeRepository : JpaRepository<Notices, Long> {
         SELECT n FROM Notices n 
         WHERE n.teamId = :teamId 
         AND (:keyword = '' OR LOWER(n.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(n.content) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        AND n.userId NOT IN :excludedUserIds
     """)
     fun searchNotices(
         @Param("teamId") teamId: Long,
         @Param("keyword") keyword: String,
+        @Param("excludedUserIds") excludedUserIds: Collection<Long>,
         pageable: Pageable
     ): Page<Notices>
 }

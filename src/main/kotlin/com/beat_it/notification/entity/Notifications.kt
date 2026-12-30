@@ -1,5 +1,7 @@
 package com.beat_it.notification.entity
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseCreatedTimeEntity
 import com.beat_it.notification.template.NotificationCategory
 import com.beat_it.notification.template.NotificationType
@@ -13,6 +15,7 @@ import jakarta.persistence.*
         Index(name = "idx_notifications_user_team_unread", columnList = "user_id, team_id, is_read")
     ]
 )
+@EntityListeners(ProfanityMaskListener::class)
 class Notifications(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,12 +37,15 @@ class Notifications(
     val category: NotificationCategory,
 
     @Column(name = "title", nullable = false, length = 200)
+    @Masked
     val title: String,
 
     @Column(name = "content", nullable = false, length = 1000)
+    @Masked
     val content: String,
 
     @Column(name = "push_text", nullable = false, length = 1000)
+    @Masked
     val pushText: String,
 
     @Column(name = "direct_to", length = 500)

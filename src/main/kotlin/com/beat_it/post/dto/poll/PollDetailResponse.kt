@@ -1,5 +1,6 @@
 package com.beat_it.post.dto.poll
 
+import java.util.UUID
 import com.beat_it.post.dto.CommentResponse
 import com.beat_it.post.entity.enum.PollType
 import com.fasterxml.jackson.annotation.JsonProperty
@@ -26,7 +27,8 @@ data class PollDetailResponse(
     @get:JsonProperty("isWriter")
     val isWriter: Boolean,
     val commentCount: Int,
-    val commentList: List<CommentResponse>
+    val commentList: List<CommentResponse>,
+    val writerPublicId: UUID? = null
 )
 
 @JsonTypeInfo(
@@ -52,7 +54,8 @@ data class PollVoterResponse(
     val userId: Long,
     val name: String,
     val profileImageUrl: String? = null,
-    val position: String? = null
+    val position: String? = null,
+    val userPublicId: UUID? = null
 )
 
 data class TextItemResponse(

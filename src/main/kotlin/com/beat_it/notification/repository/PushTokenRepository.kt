@@ -12,4 +12,6 @@ interface PushTokenRepository : JpaRepository<PushTokens, Long> {
     fun findAllByUserIdAndIsActiveTrue(userId: Long): List<PushTokens>
 
     fun findAllByUserIdInAndIsActiveTrue(userIds: Collection<Long>): List<PushTokens>
+
+    fun findAllByPushTokenAndIsActiveTrue(pushToken: String): List<PushTokens>
 }

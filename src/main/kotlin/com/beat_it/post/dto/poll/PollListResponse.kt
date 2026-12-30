@@ -1,5 +1,6 @@
 package com.beat_it.post.dto.poll
 
+import java.util.UUID
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.OffsetDateTime
 
@@ -17,4 +18,7 @@ data class PollItems(
     val pollCount: Int,
     @get:JsonProperty("isVoted")
     val isVoted: Boolean,
+    val writerName: String = "알 수 없음",
+    val writerProfileImageUrl: String? = null,
+    val writerPublicId: UUID? = null,
 )

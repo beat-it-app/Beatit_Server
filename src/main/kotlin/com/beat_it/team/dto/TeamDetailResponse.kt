@@ -35,4 +35,5 @@ data class TeamDetailMemberResponse(
     val userName: String,
     val profileImageUrl: String?,
     val position: String?,
+    val userPublicId: UUID? = null,
 )

@@ -25,7 +25,8 @@ class NotificationConsumer(
             notificationService.sendNotifications(
                 userIds = targetUserIds,
                 teamId = dto.teamId,
-                message = dto.message
+                message = dto.message,
+                senderId = dto.senderId
             )
             log.info("[NotificationConsumer] 알림 DB 저장 및 발송 완료 - type: {}, count: {}", dto.message.type, targetUserIds.size)
         } catch (e: Exception) {

@@ -1,5 +1,6 @@
 package com.beat_it.post.dto.notice
 
+import java.util.UUID
 import java.time.OffsetDateTime
 
 data class NoticeListResponse(
@@ -17,5 +18,7 @@ data class NoticeItems(
     val commentCount: Int,
     val createdAt: OffsetDateTime,
     val writer: String,
-    val thumbnailUrl: String?
+    val thumbnailUrl: String?,
+    val writerProfileImageUrl: String? = null,
+    val writerPublicId: UUID? = null
 )

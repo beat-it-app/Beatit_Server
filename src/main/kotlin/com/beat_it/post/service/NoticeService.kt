@@ -1,5 +1,6 @@
 package com.beat_it.post.service
 
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
 import com.beat_it.post.dto.*
@@ -36,6 +37,7 @@ import org.springframework.data.domain.PageRequest
 
 @Service
 class NoticeService(
+    private val blockService: BlockService,
     private val noticeRepository: NoticeRepository,
     private val fileService: FileService,
     private val noticeAttachmentsRepository: NoticeAttachmentsRepository,
@@ -65,7 +67,7 @@ class NoticeService(
         val pageRequest = PageRequest.of(page, size, sortObj)
 
         val searchKeyword = keyword ?: ""
-        val noticesPage = noticeRepository.searchNotices(teamId, searchKeyword, pageRequest)
+        val noticesPage = noticeRepository.searchNotices(teamId, searchKeyword, blockService.getExcludedUserIds(userId), pageRequest)
         val notices = noticesPage.content
 
         if (notices.isEmpty()) {
@@ -98,7 +100,9 @@ class NoticeService(
                 commentCount = notice.commentCounter,
                 createdAt = notice.createdAt,
                 writer = writerName,
-                thumbnailUrl = notice.thumbnailImageUrl
+                thumbnailUrl = notice.thumbnailImageUrl,
+                writerProfileImageUrl = userProfile?.profileImageUrl,
+                writerPublicId = userProfile?.userPublicId
             )
         }
 
@@ -143,6 +147,7 @@ class NoticeService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.noticeRegistered(
                         teamName = teamName,
                         noticeTitle = savedNotice.title,
@@ -196,7 +201,8 @@ class NoticeService(
             images = imageUrls,
             isWriter = notice.userId == userId,
             reaction = reactionDto,
-            commentList = comments
+            commentList = comments,
+            writerPublicId = writerProfile?.userPublicId
         )
     }
 

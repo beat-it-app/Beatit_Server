@@ -3,6 +3,7 @@ package com.beat_it.post.service
 import com.beat_it.auth.service.UserService
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.post.dto.meetit.*
 import com.beat_it.post.entity.meetit.Meetit
 import com.beat_it.post.entity.meetit.MeetitParticipant
@@ -30,6 +31,7 @@ import java.time.ZoneId
 @Service
 class MeetitService(
     private val userService: UserService,
+    private val blockService: BlockService,
     private val meetitRepository: MeetitRepository,
     private val meetitParticipantRepository: MeetitParticipantRepository,
     private val meetitResponseRepository: MeetitResponseRepository,
@@ -106,6 +108,7 @@ class MeetitService(
                 NotificationEvent(
                     targetUserIds = targets,
                     teamId = teamId,
+                    senderId = userId,
                     message = NotificationTemplate.meetitCreated(
                         teamName = teamName,
                         meetitTitle = savedMeetit.title,
@@ -120,7 +123,11 @@ class MeetitService(
     fun getMeetitList(userId: Long, page: Int = 0, size: Int = 10): MeetitListResponse {
         val teamId = userService.getCurrentTeamId(userId)
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
-        val meetitsPage = meetitRepository.findByTeamId(teamId, pageable)
+        val excludedUserIds = blockService.getExcludedUserIds(userId)
+        val meetitsPage = meetitRepository.findByTeamIdAndUserIdNotIn(teamId, excludedUserIds, pageable)
+
+        val writerProfiles = userService.getUserProfiles(meetitsPage.content.map { it.userId }.distinct())
+            .associateBy { it.userId }
 
         val meetitList = meetitsPage.content.map { meetit ->
             val meetitId = meetit.meetitId!!
@@ -141,6 +148,7 @@ class MeetitService(
             MeetitListItemResponse(
                 meetitId = meetitId,
                 title = meetit.title,
+                writerName = writerProfiles[meetit.userId]?.name ?: "알 수 없음",
                 totalInvitedCount = meetit.totalInvitedCount,
                 respondedCount = respondedCount,
                 myResponseStatus = myResponseStatus,
@@ -178,7 +186,8 @@ class MeetitService(
             MeetitParticipantInfoResponse(
                 userId = p.userId,
                 name = profile?.name ?: "알 수 없음",
-                isResponded = isResponded
+                isResponded = isResponded,
+                userPublicId = profile?.userPublicId
             )
         }
 

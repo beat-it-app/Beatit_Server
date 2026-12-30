@@ -1,5 +1,6 @@
 package com.beat_it.post.dto.meetit
 
+import java.util.UUID
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.OffsetDateTime
 
@@ -16,6 +17,7 @@ enum class MyResponseStatus {
 data class MeetitListItemResponse(
     val meetitId: Long,
     val title: String,
+    val writerName: String,
     val totalInvitedCount: Int,
     val respondedCount: Int,
     val myResponseStatus: MyResponseStatus,
@@ -45,7 +47,8 @@ data class MeetitParticipantInfoResponse(
     val userId: Long,
     val name: String,
     @get:JsonProperty("isResponded")
-    val isResponded: Boolean
+    val isResponded: Boolean,
+    val userPublicId: UUID? = null
 )
 
 data class MeetitOptimalSlotResponse(

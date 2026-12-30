@@ -10,6 +10,7 @@ data class ArchiveListItemResponse(
     val archiveId: Long,
     val teamId: Long,
     val writerId: Long,
+    val writerName: String,
     val title: String,
     val roadAddress: String?,
     val archiveImageUrl: String?,

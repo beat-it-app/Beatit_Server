@@ -1,10 +1,13 @@
 package com.beat_it.team.entity
 
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseCreatedTimeEntity
 import jakarta.persistence.*
 
 @Entity
 @Table(name = "team_cloud_items")
+@EntityListeners(ProfanityMaskListener::class)
 class TeamCloudItem(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +33,7 @@ class TeamCloudItem(
     val linkUrl: String? = null,
 
     @Column(name = "item_name", nullable = false)
+    @Masked
     var itemName: String
 ) : BaseCreatedTimeEntity() {
 

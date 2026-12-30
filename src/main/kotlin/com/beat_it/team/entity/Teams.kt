@@ -1,18 +1,20 @@
 package com.beat_it.team.entity
+
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseDeletedTimeEntity
-import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import com.beat_it.team.entity.enum.TeamType
 import jakarta.persistence.*
 import org.hibernate.annotations.SQLDelete
 import org.hibernate.annotations.SQLRestriction
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.util.UUID
 
 @Entity
 @Table(name = "teams")
 @SQLDelete(sql = "UPDATE teams SET deleted_at = CURRENT_TIMESTAMP WHERE team_id = ?")
 @SQLRestriction("deleted_at IS NULL")
+@EntityListeners(ProfanityMaskListener::class)
 class Teams(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,9 +31,11 @@ class Teams(
     var teamImageStorageKey: String? = null,
 
     @Column(name = "name", length = 20, nullable = false)
+    @Masked
     var teamName: String,
 
     @Column(name = "description", nullable = true)
+    @Masked
     var description: String? = null,
 
     @Enumerated(EnumType.STRING)

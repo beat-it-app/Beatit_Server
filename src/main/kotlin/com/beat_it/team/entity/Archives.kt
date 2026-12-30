@@ -1,5 +1,8 @@
 package com.beat_it.team.entity
 
+import jakarta.persistence.EntityListeners
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseUpdatedTimeEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -14,6 +17,7 @@ import kotlin.math.round
 
 @Entity
 @Table(name = "archives")
+@EntityListeners(ProfanityMaskListener::class)
 class Archives(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,12 +35,14 @@ class Archives(
     var locationId: Long,
 
     @Column(name = "title", nullable = false)
+    @Masked
     var title: String,
 
     @Column(name = "road_address", nullable = true)
     var roadAddress: String? = null,
 
     @Column(name = "description", nullable = true)
+    @Masked
     var description: String? = null,
 
     @Column(name = "archive_image_url", nullable = true)

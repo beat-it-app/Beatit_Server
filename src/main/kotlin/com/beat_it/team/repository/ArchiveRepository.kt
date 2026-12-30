@@ -19,11 +19,18 @@ interface ArchiveRepository : JpaRepository<Archives, Long> {
 
     fun findAllByTeamTeamId(teamId: Long): List<Archives>
 
+    fun findAllByTeamTeamIdAndWriterIdNotIn(
+        teamId: Long,
+        excludedUserIds: Collection<Long>,
+        pageable: Pageable,
+    ): Page<Archives>
+
     @Query(
         value = """
             SELECT a
             FROM Archives a
             WHERE a.team.teamId = :teamId
+            AND a.writerId NOT IN :excludedUserIds
             ORDER BY CASE WHEN a.ratingCount = 0 THEN 1 ELSE 0 END ASC,
                      a.averageRating DESC,
                      a.ratingCount DESC,
@@ -34,10 +41,12 @@ interface ArchiveRepository : JpaRepository<Archives, Long> {
             SELECT COUNT(a)
             FROM Archives a
             WHERE a.team.teamId = :teamId
+            AND a.writerId NOT IN :excludedUserIds
         """,
     )
     fun findAllByTeamTeamIdOrderByRatingDesc(
         @Param("teamId") teamId: Long,
+        @Param("excludedUserIds") excludedUserIds: Collection<Long>,
         pageable: Pageable,
     ): Page<Archives>
 

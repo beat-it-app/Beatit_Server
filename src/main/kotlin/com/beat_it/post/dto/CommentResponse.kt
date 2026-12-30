@@ -1,5 +1,6 @@
 package com.beat_it.post.dto
 
+import java.util.UUID
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.OffsetDateTime
 
@@ -15,5 +16,6 @@ data class CommentResponse(
     @get:JsonProperty("isMine")
     val isMine: Boolean,
     val mentionedUsers: List<MentionUserResponse> = emptyList(),
-    val replies: List<CommentResponse> = emptyList()
+    val replies: List<CommentResponse> = emptyList(),
+    val writerPublicId: UUID? = null
 )

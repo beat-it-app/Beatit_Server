@@ -12,6 +12,7 @@ import com.beat_it.auth.repository.UserRepository
 import com.beat_it.global.error.BusinessException
 import com.beat_it.global.error.ErrorCode
 import com.beat_it.global.service.FileService
+import com.beat_it.moderation.filter.service.ProfanityFilterService
 import com.beat_it.auth.entity.enum.AccountStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,10 +21,12 @@ import java.util.UUID
 
 @Service
 class UserService (
+    private val profanityFilterService: ProfanityFilterService,
     private val userProfilesRepository: UserProfilesRepository,
     private val userRepository: UserRepository,
     private val authFilesRepository: AuthFilesRepository,
-    private val fileService: FileService
+    private val fileService: FileService,
+    private val termsService: TermsService
 ) {
     @Transactional
     fun createProfile(
@@ -40,6 +43,8 @@ class UserService (
 
         val user = userRepository.findById(userId).orElse(null)
             ?: throw BusinessException(ErrorCode.USER_NOT_FOUND)
+
+        termsService.validateAgreed(user)
 
         var savedAuthFile: AuthFiles? = null
         var defaultProfileImage: DefaultProfileImage? = null
@@ -168,6 +173,10 @@ class UserService (
     }
 
     @Transactional(readOnly = true)
+    fun getUserPublicId(userId: Long): UUID? =
+        userRepository.findById(userId).orElse(null)?.publicId
+
+    @Transactional(readOnly = true)
     fun getUserProfileResponse(userId: Long): UserProfileResponse? {
         return getUserProfiles(listOf(userId)).firstOrNull()
     }
@@ -181,6 +190,7 @@ class UserService (
         return profiles.map { profile ->
             UserProfileResponse(
                 userId = profile.user?.userId ?: 0L,
+                userPublicId = profile.user!!.publicId,
                 name = profile.name,
                 profileImageUrl = profile.authFile?.cdnUrl
                     ?: profile.defaultProfileImage?.let { fileService.getFileUrl(it.storageKey) }
@@ -201,6 +211,9 @@ class UserService (
     private fun validateName(name: String) {
         if (name.isBlank() || name.length > 10) {
             throw BusinessException(ErrorCode.INVALID_NAME_FORMAT)
+        }
+        if (profanityFilterService.containsBannedWord(name)) {
+            throw BusinessException(ErrorCode.NICKNAME_NOT_ALLOWED)
         }
     }
 }

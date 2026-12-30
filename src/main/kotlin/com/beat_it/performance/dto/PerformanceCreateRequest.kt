@@ -52,6 +52,6 @@ data class PerformanceCreateRequest(
     @Schema(example = "입장 안내: 공연 시작 30분 전부터 입장이 가능하며, 음료 반입은 불가합니다.")
     val detailInfo: String? = null,
 
-    @Schema(example = "{\"performanceTeam\": \"알사탕, AB\", \"description\": \"대학생 세 팀이 모여서 청춘을 노래하는 밴드 연주를 시작합니다!\", \"setlist\": [{\"teamName\": \"알사탕\", \"musics\": [{\"musicTitle\": \"Basket case\", \"musicArtist\": \"Green day\", \"description\": \"참여자: 노영서, 김지원, 송하은\"}]}]}")
+    @Schema(example = "{\"performanceTeam\": \"알사탕, AB\", \"description\": \"대학생 세 팀이 모여서 청춘을 노래하는 밴드 연주를 시작합니다!\", \"setlist\": [{\"teamName\": \"알사탕\", \"musics\": [{\"musicTitle\": \"Basket case\", \"musicArtist\": \"Green day\", \"musicPreviewUrl\": \"https://audio-ssl.itunes.apple.com/...\", \"description\": \"참여자: 노영서, 김지원, 송하은\"}]}]}")
     val invitationCard: InvitationCardRequest? = null
 )

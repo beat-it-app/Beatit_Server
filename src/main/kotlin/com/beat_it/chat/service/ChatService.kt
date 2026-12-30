@@ -1,5 +1,8 @@
 package com.beat_it.chat.service
 
+import com.beat_it.moderation.filter.service.ProfanityFilterService
+import com.beat_it.chat.dto.ChatRoomParticipantResponse
+import com.beat_it.moderation.block.service.BlockService
 import com.beat_it.auth.service.UserService
 import com.beat_it.chat.dto.ChatMessageDetailResponse
 import com.beat_it.chat.dto.ChatMessageReadUserResponse
@@ -47,6 +50,8 @@ import java.time.OffsetDateTime
 
 @Service
 class ChatService(
+    private val profanityFilterService: ProfanityFilterService,
+    private val blockService: BlockService,
     private val chatRepository: ChatRepository,
     private val chatMemberRepository: ChatMemberRepository,
     private val chatMessageRepository: ChatMessageRepository,
@@ -112,6 +117,7 @@ class ChatService(
 
     @Transactional
     fun createChatRoom(request: ChatRoomCreateRequest, currentUserId: Long): ChatRoomCreateResponse {
+        val firstMessageContent = profanityFilterService.mask(request.firstMessageContent)
 
         val teamId = userService.getCurrentTeamId(currentUserId)
 
@@ -142,7 +148,7 @@ class ChatService(
                 val firstMessage = ChatMessage(
                     chatRoom = existingRoom,
                     senderId = currentUserId,
-                    content = request.firstMessageContent,
+                    content = firstMessageContent,
                     type = ChatMessageType.TEXT
                 )
                 val savedMessage = chatMessageRepository.saveAndFlush(firstMessage)
@@ -155,7 +161,8 @@ class ChatService(
                     senderId = currentUserId,
                     content = savedMessage.content,
                     messageType = savedMessage.type.name,
-                    createdAt = savedMessage.createdAt
+                    createdAt = savedMessage.createdAt,
+                    senderPublicId = userService.getUserPublicId(currentUserId)
                 )
                 val payload = objectMapper.writeValueAsString(messageDetail)
                 kafkaTemplate.send("chat-topic", payload)
@@ -164,7 +171,7 @@ class ChatService(
                     chatRoom = existingRoom,
                     senderId = currentUserId,
                     messageType = ChatMessageType.TEXT,
-                    content = request.firstMessageContent
+                    content = firstMessageContent
                 )
 
                 return ChatRoomCreateResponse(
@@ -191,7 +198,7 @@ class ChatService(
         val firstMessage = ChatMessage(
             chatRoom = savedChatRoom,
             senderId = currentUserId,
-            content = request.firstMessageContent,
+            content = firstMessageContent,
             type = ChatMessageType.TEXT
         )
         val savedMessage = chatMessageRepository.saveAndFlush(firstMessage)
@@ -206,7 +213,8 @@ class ChatService(
             senderId = currentUserId,
             content = savedMessage.content,
             messageType = savedMessage.type.name,
-            createdAt = savedMessage.createdAt
+            createdAt = savedMessage.createdAt,
+            senderPublicId = userService.getUserPublicId(currentUserId)
         )
 
         val payload = objectMapper.writeValueAsString(messageDetail)
@@ -224,7 +232,7 @@ class ChatService(
             chatRoom = savedChatRoom,
             senderId = currentUserId,
             messageType = ChatMessageType.TEXT,
-            content = request.firstMessageContent
+            content = firstMessageContent
         )
 
         return ChatRoomCreateResponse(
@@ -277,7 +285,7 @@ class ChatService(
             if (type != ChatMessageType.TEXT) {
                 throw BusinessException(ErrorCode.FILE_REQUIRED)
             }
-            request.content ?: throw BusinessException(ErrorCode.CHAT_MESSAGE_REQUIRED)
+            profanityFilterService.mask(request.content ?: throw BusinessException(ErrorCode.CHAT_MESSAGE_REQUIRED))
         }
 
         val chatMessage = ChatMessage(
@@ -311,7 +319,8 @@ class ChatService(
             senderId = senderId,
             content = savedMessage.content,
             messageType = savedMessage.type.name,
-            createdAt = savedMessage.createdAt
+            createdAt = savedMessage.createdAt,
+            senderPublicId = userService.getUserPublicId(senderId)
         )
 
         val payload = objectMapper.writeValueAsString(messageDetail)
@@ -358,14 +367,21 @@ class ChatService(
 
         val pageable = PageRequest.of(page, size)
 
+        val excludedSenderIds = blockService.getExcludedUserIds(currentUserId)
+
         val messageSlice = if (currentMember.leftAt != null) {
-            chatMessageRepository.findByChatRoomChatIdAndCreatedAtAfterOrderByChatMessageIdDesc(
+            chatMessageRepository.findByChatRoomChatIdAndCreatedAtAfterAndSenderIdNotInOrderByChatMessageIdDesc(
                 chatId = chatId,
                 leftAt = currentMember.leftAt!!,
+                excludedSenderIds = excludedSenderIds,
                 pageable = pageable
             )
         } else {
-            chatMessageRepository.findByChatRoomChatIdOrderByChatMessageIdDesc(chatId, pageable)
+            chatMessageRepository.findByChatRoomChatIdAndSenderIdNotInOrderByChatMessageIdDesc(
+                chatId = chatId,
+                excludedSenderIds = excludedSenderIds,
+                pageable = pageable
+            )
         }
 
         if (messageSlice.hasContent()) {
@@ -401,7 +417,8 @@ class ChatService(
                 lastId to ChatMessageReadUserResponse(
                     userId = member.userId,
                     name = profile.name,
-                    profileImageUrl = profile.profileImageUrl
+                    profileImageUrl = profile.profileImageUrl,
+                    userPublicId = profile.userPublicId
                 )
             }
             .groupBy({ it.first }, { it.second })
@@ -438,7 +455,16 @@ class ChatService(
             chatroomName = chatRoom.title,
             participantCount = activeParticipantCount,
             messages = messageResponses,
-            hasNext = messageSlice.hasNext()
+            hasNext = messageSlice.hasNext(),
+            participants = otherMembers.mapNotNull { member ->
+                val profile = userProfileMap[member.userId] ?: return@mapNotNull null
+                ChatRoomParticipantResponse(
+                    userId = member.userId,
+                    userPublicId = profile.userPublicId,
+                    name = profile.name,
+                    profileImageUrl = profile.profileImageUrl
+                )
+            }
         )
     }
 
@@ -448,17 +474,23 @@ class ChatService(
         val currentTeamId = userService.getCurrentTeamId(currentUserId)
         teamService.validateTeamMember(currentTeamId, currentUserId)
 
+        val blockedUserIds = blockService.getBlockedUserIds(currentUserId)
+        val excludedSenderIds = blockService.toExcludedIds(blockedUserIds)
+
         val chatRooms = chatRepository.findByTeamIdAndMembersUserIdAndIsParticipatingTrue(
             teamId = currentTeamId,
             userId = currentUserId
-        )
+        ).filterNot { chatRoom ->
+            chatRoom.type == ChatRoomType.DIRECT &&
+                chatRoom.members.any { it.userId != currentUserId && it.userId in blockedUserIds }
+        }
 
         if (chatRooms.isEmpty()) {
             return ChatRoomListResponse(emptyList())
         }
         val chatIds = chatRooms.map { chatRoom -> chatRoom.chatId!! }
 
-        val latestMessagesMap = chatMessageRepository.findTopMessagesByChatRoomChatIds(chatIds)
+        val latestMessagesMap = chatMessageRepository.findTopMessagesByChatRoomChatIdsExcludingSenders(chatIds, excludedSenderIds)
             .associateBy { message -> message.chatRoom.chatId }
 
         val allOtherMemberUserIds = chatRooms.flatMap { chatRoom ->
@@ -490,9 +522,13 @@ class ChatService(
             } else {
                 val lastReadId = currentMember?.lastChatMessageId
                 if (lastReadId == null) {
-                    chatMessageRepository.countAllUnreadMessages(chatId, currentUserId)
+                    chatMessageRepository.countAllUnreadMessages(
+                        chatId = chatId,
+                        currentUserId = currentUserId,
+                        excludedSenderIds = excludedSenderIds
+                    )
                 } else {
-                    chatMessageRepository.countUnreadMessages(chatId, lastReadId, currentUserId)
+                    chatMessageRepository.countUnreadMessages(chatId, lastReadId, currentUserId, excludedSenderIds)
                 }
             }
 
@@ -582,7 +618,8 @@ class ChatService(
                 senderId = userId,
                 content = savedMessage.content,
                 messageType = savedMessage.type.name,
-                createdAt = savedMessage.createdAt
+                createdAt = savedMessage.createdAt,
+                senderPublicId = userService.getUserPublicId(userId)
             )
             val payload = objectMapper.writeValueAsString(messageDetail)
             kafkaTemplate.send("chat-topic", payload)
@@ -683,7 +720,8 @@ class ChatService(
                 NotificationEvent(
                     targetUserIds = targetUserIds,
                     teamId = chatRoom.teamId,
-                    message = notificationMessage
+                    message = notificationMessage,
+                    senderId = senderId
                 )
             )
         } catch (e: Exception) {

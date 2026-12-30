@@ -1,5 +1,8 @@
 package com.beat_it.team.entity
 
+import jakarta.persistence.EntityListeners
+import com.beat_it.moderation.filter.Masked
+import com.beat_it.moderation.filter.ProfanityMaskListener
 import com.beat_it.global.entity.BaseCreatedTimeEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -13,6 +16,7 @@ import jakarta.persistence.Table
 
 @Entity
 @Table(name = "archives_comments")
+@EntityListeners(ProfanityMaskListener::class)
 class ArchiveComments(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,6 +31,7 @@ class ArchiveComments(
     val userId: Long,
 
     @Column(name = "content", nullable = false, length = 1000)
+    @Masked
     var content: String,
 
     @Column(name = "parent_comment_id", nullable = true)

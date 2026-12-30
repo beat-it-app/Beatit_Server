@@ -1,9 +1,7 @@
 package com.beat_it.chat.handler
 
-import com.beat_it.chat.dto.ChatMessageDetailResponse
-import com.fasterxml.jackson.databind.ObjectMapper
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.web.socket.CloseStatus
 import org.springframework.web.socket.TextMessage
 import org.springframework.web.socket.WebSocketSession
@@ -11,10 +9,9 @@ import org.springframework.web.socket.handler.TextWebSocketHandler
 import java.util.concurrent.ConcurrentHashMap
 
 @Component
-class ChatWebSocketHandler(
-    private val kafkaTemplate: KafkaTemplate<String, String>,
-    private val objectMapper: ObjectMapper
-) : TextWebSocketHandler() {
+class ChatWebSocketHandler : TextWebSocketHandler() {
+
+    private val log = LoggerFactory.getLogger(javaClass)
 
     companion object {
         val roomSessions = ConcurrentHashMap<Long, ConcurrentHashMap<String, WebSocketSession>>()
@@ -26,25 +23,17 @@ class ChatWebSocketHandler(
 
         if (chatId != null) {
             roomSessions.computeIfAbsent(chatId) { ConcurrentHashMap() }[session.id] = session
-            println("[WS] 채팅방 [chatId: $chatId]에 새로운 세션 편입 성공 (ID: ${session.id})")
+            log.info("[WS] 채팅방 [chatId: {}] 세션 등록 (ID: {})", chatId, session.id)
         } else {
-            println("[WS] URL에 올바른 chatId가 없어 임시 세션으로 처리합니다. (ID: ${session.id})")
+            log.warn("[WS] URL에 올바른 chatId가 없어 연결을 종료합니다. (ID: {})", session.id)
+            session.close(CloseStatus.BAD_DATA.withReason("Invalid chatId"))
         }
     }
 
     override fun handleTextMessage(session: WebSocketSession, message: TextMessage) {
-        val payload = message.payload
-        println("[WS] 클라이언트 실시간 다이렉트 데이터 수신: $payload")
-
-        try {
-            val chatData = objectMapper.readValue(payload, ChatMessageDetailResponse::class.java)
-            val chatId = chatData.chatId
-
-            kafkaTemplate.send("chat-topic", payload)
-            println("[WS ➔ Kafka] 채팅방 [$chatId] 메시지 카프카 토픽 발송 완료")
-
-        } catch (e: Exception) {
-            println("[WS Handler] 카프카 전송 실패 또는 JSON 파싱 에러: ${e.message}")
+        log.warn("[WS] 직접 메시지 전송 차단 (sessionId: {}, payload: {})", session.id, message.payload)
+        if (session.isOpen) {
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("Direct WebSocket message sending is disabled"))
         }
     }
 
@@ -52,6 +41,6 @@ class ChatWebSocketHandler(
         roomSessions.values.forEach { sessions ->
             sessions.remove(session.id)
         }
-        println("[WS] 웹소켓 연결 종료 (ID: ${session.id})")
+        log.info("[WS] 웹소켓 연결 종료 (ID: {}, status: {})", session.id, status)
     }
 }
